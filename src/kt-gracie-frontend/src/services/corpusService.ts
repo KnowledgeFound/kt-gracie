@@ -14,6 +14,12 @@ let numberOfModules: number = 0;
 let numberOfAssessments: number = 0;
 let updateAvailable: boolean = false;
 
+// Do not call this fucntion after getAllModules() has been called.
+// This will return false, as getAllModules() will set updateAvailable to false after it has been called.
+export function isUpdateAvailable(): boolean {
+    return updateAvailable;
+}
+
 export async function getCorpus(): Promise<Corpus> {
     const persistedCorpus = getPersistedCorpus();
 
