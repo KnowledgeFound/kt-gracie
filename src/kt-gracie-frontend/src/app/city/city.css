@@ -38,11 +38,11 @@
 }
 
 .cityScene--vibrant .cityBackground {
-  background-image: url('/assets/city/background.png');
+  background-image: url('/assets/city/background.jpg');
 }
 
 .cityScene--corrupt .cityBackground {
-  background-image: url('/assets/corrupted-city/corrupted-background.png');
+  background-image: url('/assets/corrupted-city/corrupted-background.jpg');
 }
 
 /* The paintings are daylight; settle them down for the dark theme like the
@@ -1671,7 +1671,7 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: var(--city-sky, #d7f1ff) url('/assets/city/background.png')
+  background: var(--city-sky, #d7f1ff) url('/assets/city/background.jpg')
     center / cover no-repeat;
 }
 
@@ -1688,7 +1688,7 @@
 
 .cityShell--corrupt .cityShell__bg,
 .cityShell--destroyed .cityShell__bg {
-  background-image: url('/assets/corrupted-city/corrupted-background.png');
+  background-image: url('/assets/corrupted-city/corrupted-background.jpg');
 }
 
 .cityShell--corrupt .cityShell__bg::after,
