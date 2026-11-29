@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import environment from 'vite-plugin-environment';
 import dotenv from 'dotenv';
+import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 
 dotenv.config({ path: '../../.env' });
 
@@ -41,6 +42,17 @@ export default defineConfig({
     react(),
     environment("all", { prefix: "CANISTER_" }),
     environment("all", { prefix: "DFX_" }),
+    ViteImageOptimizer({
+      includePublic: true,
+      logStats: true,      
+      png: { quality: 80 },
+      jpeg: { quality: 75 },
+      jpg: { quality: 75 },
+      webp: { quality: 80 },
+      avif: { quality: 70 },
+      cache: true,
+      cacheLocation: 'node_modules/.cache/vite-plugin-image-optimizer',
+    })
   ],
   resolve: {
     alias: [
