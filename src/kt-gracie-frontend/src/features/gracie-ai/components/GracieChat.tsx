@@ -109,6 +109,11 @@ export default function GracieChat({ open, onClose }: Props) {
 
 	if (!open) return null;
 
+	const greeting =
+		mode === 'intelligence' && (status === 'ready' || status === 'generating')
+			? `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress, your city, or the course material.`
+			: `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress or your city.`;
+
 	return (
 		<div className="gracieChat" role="dialog" aria-label="Ask Gracie">
 			<header className="gracieChat__head">
@@ -134,9 +139,14 @@ export default function GracieChat({ open, onClose }: Props) {
 			</div>
 
 			<div className="gracieChat__log" ref={listRef}>
+				<div className="gracieChat__turn">
+					<div className="gracieChat__reply">
+						<p>{greeting}</p>
+					</div>
+				</div>
+
 				{turns.length === 0 && streaming === null && (
 					<div className="gracieChat__empty">
-						<p>Ask about your progress, the material, or your city.</p>
 						<div className="gracieChat__chips">
 							{(settings.ai.showDebug ? [...SUGGESTIONS, GUARD_DEMO] : SUGGESTIONS).map((s) => (
 								<button
