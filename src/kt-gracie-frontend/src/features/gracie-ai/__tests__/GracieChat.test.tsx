@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import GracieChat from '../components/GracieChat';
 
 const mockAsk = vi.fn();
@@ -69,5 +69,26 @@ describe('GracieChat', () => {
 
 		expect(screen.getByText(/Hi Amara, I'm Gracie/i)).toBeTruthy();
 		expect(screen.getByText(/course material/i)).toBeTruthy();
+	});
+
+	it('keeps remaining suggested questions visible after one is picked (#69)', async () => {
+		mockAsk.mockResolvedValue({
+			text: 'Amara, you have finished 1 of 5 modules.',
+			source: 'data',
+			route: 'template:progress',
+		});
+
+		render(<GracieChat open onClose={vi.fn()} />);
+
+		const firstChip = screen.getByRole('button', { name: 'What is my current progress?' });
+		fireEvent.click(firstChip);
+
+		await waitFor(() => {
+			expect(screen.getByText('Amara, you have finished 1 of 5 modules.')).toBeTruthy();
+		});
+
+		expect(screen.queryByRole('button', { name: 'What is my current progress?' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'How is my city doing?' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'What does a conflict of interest mean?' })).toBeTruthy();
 	});
 });

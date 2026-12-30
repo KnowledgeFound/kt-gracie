@@ -75,7 +75,11 @@
 }
 
 .gracieChat__empty { color: rgb(var(--ink-muted)); font-size: 0.82rem; }
-.gracieChat__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.gracieChat__suggestions {
+	padding: 0.5rem 1rem 0.65rem;
+	border-top: 1px solid rgb(var(--line-soft));
+}
+.gracieChat__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .gracieChat__chip {
 	font-size: 0.75rem;
 	padding: 0.35rem 0.65rem;

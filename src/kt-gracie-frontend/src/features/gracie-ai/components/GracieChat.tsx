@@ -109,6 +109,10 @@ export default function GracieChat({ open, onClose }: Props) {
 
 	if (!open) return null;
 
+	const allSuggestions = settings.ai.showDebug ? [...SUGGESTIONS, GUARD_DEMO] : SUGGESTIONS;
+	const asked = new Set(turns.map((t) => t.ask.trim().toLowerCase()));
+	const remainingSuggestions = allSuggestions.filter((s) => !asked.has(s.toLowerCase()));
+
 	const greeting =
 		mode === 'intelligence' && (status === 'ready' || status === 'generating')
 			? `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress, your city, or the course material.`
@@ -145,24 +149,6 @@ export default function GracieChat({ open, onClose }: Props) {
 					</div>
 				</div>
 
-				{turns.length === 0 && streaming === null && (
-					<div className="gracieChat__empty">
-						<div className="gracieChat__chips">
-							{(settings.ai.showDebug ? [...SUGGESTIONS, GUARD_DEMO] : SUGGESTIONS).map((s) => (
-								<button
-									key={s}
-									type="button"
-									className="gracieChat__chip"
-									onClick={() => void send(s)}
-									disabled={busy}
-								>
-									{s}
-								</button>
-							))}
-						</div>
-					</div>
-				)}
-
 				{turns.map((turn) => (
 					<div key={turn.id} className="gracieChat__turn">
 						<p className="gracieChat__ask">{turn.ask}</p>
@@ -192,6 +178,24 @@ export default function GracieChat({ open, onClose }: Props) {
 					</div>
 				)}
 			</div>
+
+			{remainingSuggestions.length > 0 && (
+				<div className="gracieChat__suggestions" aria-label="Suggested questions">
+					<div className="gracieChat__chips">
+						{remainingSuggestions.map((s) => (
+							<button
+								key={s}
+								type="button"
+								className="gracieChat__chip"
+								onClick={() => void send(s)}
+								disabled={busy}
+							>
+								{s}
+							</button>
+						))}
+					</div>
+				</div>
+			)}
 
 			<form
 				className="gracieChat__composer"
