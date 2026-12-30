@@ -31,6 +31,12 @@ interface GracieAIContextValue {
 	setupOpen: boolean;
 	openSetup: () => void;
 	closeSetup: () => void;
+	/** Whether the Ask Gracie chat drawer is open. Shared so the setup dialog
+	 *  and navigation guards can open or close it cleanly. */
+	chatOpen: boolean;
+	openChat: () => void;
+	closeChat: () => void;
+	toggleChat: () => void;
 	/** Answer one turn. Falls back to scripted copy whenever the model is not up. */
 	ask: (
 		question: string,
@@ -58,6 +64,10 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 	const [download, setDownload] = useState<DownloadProgress | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [setupOpen, setSetupOpen] = useState(false);
+	const [chatOpen, setChatOpen] = useState(false);
+	const openChat = useCallback(() => setChatOpen(true), []);
+	const closeChat = useCallback(() => setChatOpen(false), []);
+	const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
 	// Guards against a second enable() while one is already in flight.
 	const enabling = useRef(false);
 
@@ -139,11 +149,15 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			setupOpen,
 			openSetup: () => setSetupOpen(true),
 			closeSetup: () => setSetupOpen(false),
+			chatOpen,
+			openChat,
+			closeChat,
+			toggleChat,
 			enable,
 			disable,
 			ask,
 		}),
-		[mode, status, download, error, setupOpen, enable, disable, ask],
+		[mode, status, download, error, setupOpen, chatOpen, openChat, closeChat, toggleChat, enable, disable, ask],
 	);
 
 	return <GracieAIContext.Provider value={value}>{children}</GracieAIContext.Provider>;

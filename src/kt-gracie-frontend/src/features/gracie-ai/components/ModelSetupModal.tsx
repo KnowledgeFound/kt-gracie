@@ -18,7 +18,7 @@ export default function ModelSetupModal({
 	open: boolean;
 	onClose: () => void;
 }) {
-	const { status, download, error, modelLabel, approxMB, enable, disable } = useGracieAI();
+	const { status, download, error, modelLabel, approxMB, enable, disable, openChat } = useGracieAI();
 
 	// Esc closes, like the other dialogs in the app.
 	useEffect(() => {
@@ -153,7 +153,14 @@ export default function ModelSetupModal({
 							>
 								Unload
 							</button>
-							<button type="button" className="gracieSetup__primary" onClick={onClose}>
+							<button
+								type="button"
+								className="gracieSetup__primary"
+								onClick={() => {
+									onClose();
+									openChat();
+								}}
+							>
 								Start asking
 							</button>
 						</div>
