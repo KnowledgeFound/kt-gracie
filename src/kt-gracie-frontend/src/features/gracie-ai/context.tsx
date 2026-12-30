@@ -68,15 +68,18 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 	const openChat = useCallback(() => setChatOpen(true), []);
 	const closeChat = useCallback(() => setChatOpen(false), []);
 	const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
-	// Guards against a second enable() while one is already in flight.
+	// Guards against a second enable() while one is already in flight and keeps
+	// enable() identity stable across status updates so effects do not re-fire.
 	const enabling = useRef(false);
+	const statusRef = useRef(status);
+	statusRef.current = status;
 
 	const enable = useCallback(async () => {
 		if (!engineSupported()) {
 			setStatus('unsupported');
 			return;
 		}
-		if (enabling.current || status === 'ready') return;
+		if (enabling.current || engineLoaded() || statusRef.current === 'ready') return;
 		enabling.current = true;
 		setError(null);
 		setStatus('downloading');
@@ -95,7 +98,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 		} finally {
 			enabling.current = false;
 		}
-	}, [status]);
+	}, []);
 
 	const disable = useCallback(async () => {
 		await unloadEngine();
@@ -103,20 +106,19 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 		setStatus(engineSupported() ? 'idle' : 'unsupported');
 	}, []);
 
-	// Follow the setting: switching to Robot frees the memory. Switching to
-	// Intelligence explains itself first rather than silently pulling ~229MB —
-	// unless the learner has asked for it to be ready up front.
+	// Follow the setting: switching to Robot frees the memory. Preload loads
+	// silently in the background when opted in. Never auto-open the setup modal
+	// here — AiPanel opens it explicitly when toggling to Intelligence mode, so
+	// dismissing the dialog or navigating/reloading will not make it pop back up.
 	useEffect(() => {
 		if (mode === 'robot') {
 			setSetupOpen(false);
 			void disable();
 			return;
 		}
-		if (settings.ai.preload) {
+		if (settings.ai.preload && !engineLoaded()) {
 			void enable();
-			return;
 		}
-		if (!engineLoaded() && engineSupported()) setSetupOpen(true);
 	}, [mode, settings.ai.preload, enable, disable]);
 
 	const ask = useCallback(
