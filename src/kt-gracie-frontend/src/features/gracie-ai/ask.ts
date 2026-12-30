@@ -44,7 +44,8 @@ export async function askGracie(
 	if (route.mode === 'blended') {
 		const lead = leadSentence(facts);
 		const out = await generate(blendedMessages(facts), {
-			maxTokens: 60,
+			maxTokens: 48,
+			maxSentences: 1,
 			onToken: (soFar) => opts.onToken?.(`${lead} ${soFar}`),
 		});
 		const nudge = usableNudge(out.text, facts.name);
@@ -61,7 +62,8 @@ export async function askGracie(
 	}
 
 	const out = await generate(textMessages(ask, facts), {
-		maxTokens: 96,
+		maxTokens: 84,
+		maxSentences: 3,
 		onToken: opts.onToken,
 	});
 	const text = shapeReply(out.text, { name: facts.name, maxSentences: 3 });
