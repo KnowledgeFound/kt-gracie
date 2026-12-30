@@ -32,9 +32,22 @@ export default function ModelSetupModal({
 
 	if (!open) return null;
 
-	const pct = download?.ratio == null ? null : Math.round(download.ratio * 100);
+	const pct =
+		download?.ratio != null
+			? Math.min(100, Math.round(download.ratio * 100))
+			: download && download.loaded > 0 && approxMB > 0
+			? Math.min(99, Math.round((download.loaded / (approxMB * 1e6)) * 100))
+			: null;
 	const step =
 		status === 'downloading' ? 1 : status === 'loading' ? 2 : status === 'ready' || status === 'generating' ? 3 : 0;
+	const progressText =
+		step === 2
+			? 'Loading into memory…'
+			: download && download.total > 0
+			? `${mb(download.loaded)} of ${mb(download.total)}${pct === null ? '' : ` · ${pct}%`}`
+			: download && download.loaded > 0
+			? `${mb(download.loaded)} of ~${approxMB} MB${pct === null ? '' : ` · ${pct}%`}`
+			: `Downloading… (~${approxMB} MB)`;
 
 	return (
 		<div className="gracieSetup" role="dialog" aria-modal="true" aria-label="Set up Gracie's brain">
@@ -114,13 +127,7 @@ export default function ModelSetupModal({
 								style={pct === null ? undefined : { width: `${pct}%` }}
 							/>
 						</div>
-						<p className="gracieSetup__count">
-							{step === 2
-								? 'Loading into memory…'
-								: download && download.total
-								? `${mb(download.loaded)} of ${mb(download.total)}${pct === null ? '' : ` · ${pct}%`}`
-								: 'Starting download…'}
-						</p>
+						<p className="gracieSetup__count">{progressText}</p>
 
 						<ol className="gracieSetup__steps">
 							<li className={step >= 1 ? 'is-done' : ''}>Download</li>

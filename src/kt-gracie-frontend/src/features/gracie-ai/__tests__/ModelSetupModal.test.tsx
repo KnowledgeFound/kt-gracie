@@ -50,4 +50,24 @@ describe('ModelSetupModal', () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 		expect(mockOpenChat).toHaveBeenCalledTimes(1);
 	});
+
+	it('shows downloaded bytes against approxMB when total size is missing (#71)', () => {
+		mockState.status = 'downloading';
+		mockState.download = { loaded: 64_000_000, total: 0, ratio: null };
+
+		render(<ModelSetupModal open onClose={vi.fn()} />);
+
+		expect(screen.getByText('64 MB of ~229 MB · 28%')).toBeTruthy();
+		expect(screen.queryByText('Starting download…')).toBeNull();
+	});
+
+	it('shows Downloading status instead of stuck Starting download before first byte (#71)', () => {
+		mockState.status = 'downloading';
+		mockState.download = null;
+
+		render(<ModelSetupModal open onClose={vi.fn()} />);
+
+		expect(screen.getByText('Downloading… (~229 MB)')).toBeTruthy();
+		expect(screen.queryByText('Starting download…')).toBeNull();
+	});
 });
