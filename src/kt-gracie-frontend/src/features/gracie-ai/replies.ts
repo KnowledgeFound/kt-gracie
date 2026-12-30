@@ -73,6 +73,10 @@ export function templateReply(kind: string, f: LearnerFacts): string | null {
 				: `${n}, welcome back. Your City Score is ${f.score} of 100, in the ${f.band} band, with ${tail(f)}.`;
 		case 'progress':
 			return `${n}, you have finished ${f.modulesDone} of ${f.modulesTotal} modules and your City Score is ${f.score} of 100, in the ${f.band} band. You are holding ${f.tokens} Knowledge Tokens.`;
+		case 'greeting':
+			return `Hi ${n}! Ask me about any anti-corruption concept in the modules, your City Score, or your learning progress.`;
+		case 'thanks':
+			return `You're welcome, ${n}! Let me know whenever you want to explore another course topic or check on your city.`;
 		default:
 			return null;
 	}
