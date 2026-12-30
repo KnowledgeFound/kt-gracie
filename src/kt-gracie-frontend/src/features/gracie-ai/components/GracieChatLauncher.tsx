@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { useGracieAI } from '../context';
 import GracieChat from './GracieChat';
@@ -8,6 +10,15 @@ import GracieChat from './GracieChat';
  */
 export default function GracieChatLauncher() {
 	const { chatOpen, toggleChat, closeChat } = useGracieAI();
+	const { pathname } = useLocation();
+	const prevPath = useRef(pathname);
+
+	useEffect(() => {
+		if (prevPath.current !== pathname) {
+			prevPath.current = pathname;
+			closeChat();
+		}
+	}, [pathname, closeChat]);
 
 	return (
 		<>
