@@ -91,4 +91,34 @@ describe('GracieChat', () => {
 		expect(screen.getByRole('button', { name: 'How is my city doing?' })).toBeTruthy();
 		expect(screen.getByRole('button', { name: 'What does a conflict of interest mean?' })).toBeTruthy();
 	});
+
+	it('displays the typed question immediately while awaiting a reply and shows the answer (#48)', async () => {
+		let resolveReply!: (value: { text: string; source: 'scripted'; route: string }) => void;
+		mockAsk.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					resolveReply = resolve;
+				}),
+		);
+
+		render(<GracieChat open onClose={vi.fn()} />);
+
+		const input = screen.getByLabelText('Your question');
+		fireEvent.change(input, { target: { value: 'What is corruption?' } });
+		fireEvent.submit(input.closest('form')!);
+
+		// Question is shown immediately while Gracie is thinking.
+		expect(screen.getByText('What is corruption?')).toBeTruthy();
+		expect(screen.getByText('Thinking…')).toBeTruthy();
+
+		resolveReply({
+			text: 'Amara, corruption is the abuse of entrusted power for private gain.',
+			source: 'scripted',
+			route: 'text:scripted',
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText(/abuse of entrusted power/i)).toBeTruthy();
+		});
+	});
 });

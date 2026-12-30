@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useSettings } from '@/features/settings';
 import { askGracie } from './ask';
+import { classify } from './classify';
 import { MODEL, engineLoaded, engineSupported, loadEngine, unloadEngine } from './engine';
 import type { DownloadProgress, EngineStatus, GracieMode, GracieReply, LearnerFacts } from './types';
 
@@ -123,13 +124,19 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 
 	const ask = useCallback(
 		async (question: string, facts: LearnerFacts, onToken?: (soFar: string) => void) => {
+			// Guard and template routes never consult the model — answer immediately
+			// instead of blocking on a ~229MB download/load.
+			const route = classify(question, facts);
+			const needsModel = route.mode === 'blended' || route.mode === 'text';
+
 			// Settings promises the model is "fetched the first time you ask her
-			// something", so honour that here rather than quietly answering from
-			// scripted copy. Failures fall through — askGracie degrades on its own.
-			if (mode === 'intelligence' && !engineLoaded() && engineSupported()) {
+			// something", so honour that here for model turns rather than quietly
+			// answering from scripted copy. Failures fall through — askGracie degrades on its own.
+			if (needsModel && mode === 'intelligence' && !engineLoaded() && engineSupported()) {
+				onToken?.('Loading Gracie’s brain on this device…');
 				await enable().catch(() => {});
 			}
-			const generating = mode === 'intelligence' && engineLoaded();
+			const generating = needsModel && mode === 'intelligence' && engineLoaded();
 			if (generating) setStatus('generating');
 			try {
 				return await askGracie(question, facts, { mode, onToken });

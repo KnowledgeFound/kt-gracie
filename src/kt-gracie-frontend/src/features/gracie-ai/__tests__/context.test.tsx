@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GracieAIProvider, useGracieAI } from '../context';
-import type { LoadProgress } from '../engine';
+import { loadEngine, type LoadProgress } from '../engine';
+import type { LearnerFacts } from '../types';
 
 const mockState = {
 	brain: 'intelligence' as 'robot' | 'intelligence',
@@ -11,6 +12,15 @@ const mockState = {
 
 let progressCb: ((p: LoadProgress) => void) | undefined;
 let resolveLoad: (() => void) | undefined;
+
+const sampleFacts: LearnerFacts = {
+	name: 'Amara',
+	score: 40,
+	band: 'Intermediate',
+	modulesDone: 1,
+	modulesTotal: 5,
+	tokens: 20,
+};
 
 vi.mock('@/features/settings', () => ({
 	useSettings: () => ({
@@ -40,10 +50,15 @@ vi.mock('../engine', () => ({
 	unloadEngine: vi.fn(async () => {
 		mockState.loaded = false;
 	}),
+	generate: vi.fn(async () => ({
+		text: 'A conflict of interest is when personal interests clash with a public duty.',
+		elapsedMs: 120,
+		tokensPerSecond: 40,
+	})),
 }));
 
 function Harness() {
-	const { setupOpen, status, openSetup, closeSetup, enable } = useGracieAI();
+	const { setupOpen, status, openSetup, closeSetup, enable, ask } = useGracieAI();
 	return (
 		<div>
 			<span data-testid="setup-open">{String(setupOpen)}</span>
@@ -51,12 +66,24 @@ function Harness() {
 			<button type="button" onClick={openSetup}>Open setup</button>
 			<button type="button" onClick={closeSetup}>Close setup</button>
 			<button type="button" onClick={() => void enable()}>Start download</button>
+			<button
+				type="button"
+				onClick={async () => {
+					const reply = await ask('What is my current progress?', sampleFacts);
+					const el = document.getElementById('reply-out');
+					if (el) el.textContent = reply.text;
+				}}
+			>
+				Ask progress
+			</button>
+			<span id="reply-out" data-testid="reply-out" />
 		</div>
 	);
 }
 
 describe('GracieAIProvider', () => {
 	beforeEach(() => {
+		vi.mocked(loadEngine).mockClear();
 		mockState.brain = 'intelligence';
 		mockState.preload = false;
 		mockState.loaded = false;
@@ -96,5 +123,20 @@ describe('GracieAIProvider', () => {
 			expect(screen.getByTestId('status').textContent).toBe('ready');
 		});
 		expect(screen.getByTestId('setup-open').textContent).toBe('false');
+	});
+
+	it('answers template/guard typed questions immediately without waiting for model download (#48)', async () => {
+		render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Ask progress' }));
+
+		await waitFor(() => {
+			expect(screen.getByTestId('reply-out').textContent).toContain('Amara, you have finished 1 of 5 modules');
+		});
+		expect(loadEngine).not.toHaveBeenCalled();
 	});
 });
