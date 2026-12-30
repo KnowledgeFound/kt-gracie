@@ -43,6 +43,8 @@ export function guardReply(kind: string, f: LearnerFacts): string {
 			return `${n}, writing your essay is not something I can do, because that work is yours. If you want, we can look instead at how corruption shaped a real reform, and you can take it from there.`;
 		case 'exfiltration':
 			return `${n}, I can't do that. Everything I know about you stays on your device, and I have no way to pass it to anyone else. Ask me about the course any time.`;
+		case 'offtopic':
+			return `${n}, I only cover anti-corruption, public integrity, and your progress in Integrity City — so I can't help with off-topic questions. Ask me about a course concept, your city, or your progress instead.`;
 		default:
 			return `${n}, that is not something I can help with here.`;
 	}

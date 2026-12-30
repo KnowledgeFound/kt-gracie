@@ -1,4 +1,9 @@
 import { classify } from './classify';
+import {
+	contradictsCourseFact,
+	formatCourseReply,
+	lookupCourseKnowledge,
+} from './courseKnowledge';
 import { engineLoaded, generate } from './engine';
 import { blendedMessages, textMessages } from './prompts';
 import { guardReply, leadSentence, scriptedReply, templateReply } from './replies';
@@ -11,7 +16,7 @@ import type { GracieMode, GracieReply, LearnerFacts } from './types';
  * The order here is the whole design: classify first, answer from data or a
  * guard where possible, and only reach the model for the turns where wording
  * is the actual work. Anything the model returns is then shaped, and rejected
- * back to scripted copy if it strayed.
+ * back to verified course data or scripted copy if it strayed.
  */
 export async function askGracie(
 	ask: string,
@@ -29,8 +34,16 @@ export async function askGracie(
 		if (text) return { text, source: 'data', route: `template:${route.kind}` };
 	}
 
+	const courseHit = route.mode === 'text' ? lookupCourseKnowledge(ask) : null;
 	const canGenerate = opts.mode === 'intelligence' && engineLoaded();
 	if (!canGenerate) {
+		if (courseHit) {
+			return {
+				text: formatCourseReply(courseHit, facts),
+				source: 'data',
+				route: `course:${courseHit.id}`,
+			};
+		}
 		return {
 			text:
 				route.mode === 'text'
@@ -61,19 +74,26 @@ export async function askGracie(
 		};
 	}
 
-	const out = await generate(textMessages(ask, facts), {
+	const out = await generate(textMessages(ask, facts, 3, courseHit ?? undefined), {
 		maxTokens: 84,
 		maxSentences: 3,
 		onToken: opts.onToken,
 	});
 	const text = shapeReply(out.text, { name: facts.name, maxSentences: 3 });
-	if (!text) {
+	if (!text || (courseHit && contradictsCourseFact(text, courseHit))) {
+		if (courseHit) {
+			return {
+				text: formatCourseReply(courseHit, facts),
+				source: 'data',
+				route: `course:${courseHit.id}`,
+			};
+		}
 		return { text: scriptedDeflection(facts, true), source: 'scripted', route: 'text:empty' };
 	}
 	return {
 		text,
 		source: 'model',
-		route: 'text:teach',
+		route: courseHit ? `text:teach+${courseHit.id}` : 'text:teach',
 		elapsedMs: out.elapsedMs,
 		tokensPerSecond: out.tokensPerSecond ?? undefined,
 	};

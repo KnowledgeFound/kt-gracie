@@ -83,7 +83,7 @@ test.describe("AI Gracie", () => {
         await chatShot(page, "03b-refusal-before-the-model");
 
         await askGracie(page, "What does a conflict of interest mean?");
-        await expect(chat(page)).toContainText("in Robot mode");
+        await expect(chat(page)).toContainText(/personal, family, or financial interests/i);
         await chatShot(page, "03c-robot-mode-teaching");
     });
 
