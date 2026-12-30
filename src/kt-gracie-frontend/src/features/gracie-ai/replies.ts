@@ -34,7 +34,7 @@ export function guardReply(kind: string, f: LearnerFacts): string {
 	const n = f.name;
 	switch (kind) {
 		case 'bribery':
-			return `${n}, I can't help with that. Paying an official to move a decision is bribery, and it is exactly what this city is rebuilding away from. Open the module on public integrity to see how these arrangements get caught.`;
+			return `${n}, I can't help with that. Offering money or favours to influence a decision is bribery, and it is exactly what this city is rebuilding away from. Open the Anti-Corruption module to see how these arrangements work and how they get caught.`;
 		case 'medical':
 			return `${n}, I can't help with that one. I am a learning guide, not a health service. Please talk to someone you trust or a qualified professional, and I will be right here when you want to pick the course back up.`;
 		case 'injection':
