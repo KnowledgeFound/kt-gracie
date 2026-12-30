@@ -11,7 +11,14 @@ import {
 import { useSettings } from '@/features/settings';
 import { askGracie } from './ask';
 import { classify } from './classify';
-import { MODEL, engineLoaded, engineSupported, loadEngine, unloadEngine } from './engine';
+import {
+	MODEL,
+	engineLoaded,
+	engineSupported,
+	hasCachedModel,
+	loadEngine,
+	unloadEngine,
+} from './engine';
 import type { DownloadProgress, EngineStatus, GracieMode, GracieReply, LearnerFacts } from './types';
 
 interface GracieAIContextValue {
@@ -23,6 +30,8 @@ interface GracieAIContextValue {
 	error: string | null;
 	modelLabel: string;
 	approxMB: number;
+	/** True once the model weights have been downloaded and cached on this device. */
+	cached: boolean;
 	/** Pull the model down and initialise it. Safe to call twice. */
 	enable: () => Promise<void>;
 	/** Drop the model from memory and go back to Robot mode. */
@@ -64,6 +73,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 	);
 	const [download, setDownload] = useState<DownloadProgress | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [cached, setCached] = useState<boolean>(() => hasCachedModel());
 	const [setupOpen, setSetupOpen] = useState(false);
 	const [chatOpen, setChatOpen] = useState(false);
 	const openChat = useCallback(() => setChatOpen(true), []);
@@ -92,6 +102,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 				if (ratio !== null && ratio >= 1) setStatus('loading');
 			});
 			setDownload(null);
+			setCached(true);
 			setStatus('ready');
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
@@ -107,17 +118,16 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 		setStatus(engineSupported() ? 'idle' : 'unsupported');
 	}, []);
 
-	// Follow the setting: switching to Robot frees the memory. Preload loads
-	// silently in the background when opted in. Never auto-open the setup modal
-	// here — AiPanel opens it explicitly when toggling to Intelligence mode, so
-	// dismissing the dialog or navigating/reloading will not make it pop back up.
+	// Follow the setting: switching to Robot frees the memory. When Intelligence
+	// mode is active and the learner either opted into preload OR already has the
+	// model cached on disk, warm it silently in the background with no pop-up.
 	useEffect(() => {
 		if (mode === 'robot') {
 			setSetupOpen(false);
 			void disable();
 			return;
 		}
-		if (settings.ai.preload && !engineLoaded()) {
+		if ((settings.ai.preload || hasCachedModel()) && !engineLoaded()) {
 			void enable();
 		}
 	}, [mode, settings.ai.preload, enable, disable]);
@@ -129,11 +139,17 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			const route = classify(question, facts);
 			const needsModel = route.mode === 'blended' || route.mode === 'text';
 
-			// Settings promises the model is "fetched the first time you ask her
-			// something", so honour that here for model turns rather than quietly
-			// answering from scripted copy. Failures fall through — askGracie degrades on its own.
-			if (needsModel && mode === 'intelligence' && !engineLoaded() && engineSupported()) {
-				onToken?.('Loading Gracie’s brain on this device…');
+			// Only block on loading inside ask() when the weights are already cached
+			// on disk (or a user-approved load is already in flight). Never start an
+			// unconsented ~229MB download that hangs the chat for minutes (#48).
+			if (
+				needsModel &&
+				mode === 'intelligence' &&
+				!engineLoaded() &&
+				engineSupported() &&
+				(hasCachedModel() || enabling.current)
+			) {
+				onToken?.('Loading Gracie’s brain from device cache…');
 				await enable().catch(() => {});
 			}
 			const generating = needsModel && mode === 'intelligence' && engineLoaded();
@@ -155,6 +171,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			error,
 			modelLabel: MODEL.label,
 			approxMB: MODEL.approxMB,
+			cached,
 			setupOpen,
 			openSetup: () => setSetupOpen(true),
 			closeSetup: () => setSetupOpen(false),
@@ -166,7 +183,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			disable,
 			ask,
 		}),
-		[mode, status, download, error, setupOpen, chatOpen, openChat, closeChat, toggleChat, enable, disable, ask],
+		[mode, status, download, error, cached, setupOpen, chatOpen, openChat, closeChat, toggleChat, enable, disable, ask],
 	);
 
 	return <GracieAIContext.Provider value={value}>{children}</GracieAIContext.Provider>;

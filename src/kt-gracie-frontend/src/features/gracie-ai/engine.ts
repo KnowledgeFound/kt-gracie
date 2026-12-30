@@ -18,6 +18,27 @@ export const MODEL = {
 	approxMB: 229,
 } as const;
 
+export const MODEL_CACHE_STORAGE_KEY = 'gracie_ai_cached_model';
+
+/** Whether this model has already been downloaded and cached in browser storage. */
+export function hasCachedModel(): boolean {
+	try {
+		return typeof localStorage !== 'undefined' && localStorage.getItem(MODEL_CACHE_STORAGE_KEY) === MODEL.file;
+	} catch {
+		return false;
+	}
+}
+
+function setCachedModelFlag(cached: boolean): void {
+	try {
+		if (typeof localStorage === 'undefined') return;
+		if (cached) localStorage.setItem(MODEL_CACHE_STORAGE_KEY, MODEL.file);
+		else localStorage.removeItem(MODEL_CACHE_STORAGE_KEY);
+	} catch {
+		// Ignore storage quota / privacy mode errors.
+	}
+}
+
 export interface LoadProgress {
 	loaded: number;
 	total: number;
@@ -126,6 +147,7 @@ export function loadEngine(onProgress?: (p: LoadProgress) => void): Promise<void
 			},
 		);
 		instance = wllama;
+		setCachedModelFlag(true);
 	})();
 
 	try {

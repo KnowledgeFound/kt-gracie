@@ -8,6 +8,7 @@ const mockState = {
 	brain: 'intelligence' as 'robot' | 'intelligence',
 	preload: false,
 	loaded: false,
+	cached: false,
 };
 
 let progressCb: ((p: LoadProgress) => void) | undefined;
@@ -38,6 +39,7 @@ vi.mock('../engine', () => ({
 	MODEL: { label: 'LFM2-350M', repo: 'test/repo', file: 'test.gguf', approxMB: 229 },
 	engineSupported: () => true,
 	engineLoaded: () => mockState.loaded,
+	hasCachedModel: () => mockState.cached,
 	loadEngine: vi.fn((onProgress?: (p: LoadProgress) => void) => {
 		progressCb = onProgress;
 		return new Promise<void>((resolve) => {
@@ -87,6 +89,7 @@ describe('GracieAIProvider', () => {
 		mockState.brain = 'intelligence';
 		mockState.preload = false;
 		mockState.loaded = false;
+		mockState.cached = false;
 		progressCb = undefined;
 		resolveLoad = undefined;
 	});
@@ -138,5 +141,25 @@ describe('GracieAIProvider', () => {
 			expect(screen.getByTestId('reply-out').textContent).toContain('Amara, you have finished 1 of 5 modules');
 		});
 		expect(loadEngine).not.toHaveBeenCalled();
+	});
+
+	it('silently warms up from browser cache on reload without popping up setup modal (#47)', async () => {
+		mockState.cached = true;
+		render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		expect(screen.getByTestId('setup-open').textContent).toBe('false');
+		expect(loadEngine).toHaveBeenCalledTimes(1);
+
+		act(() => {
+			resolveLoad?.();
+		});
+		await waitFor(() => {
+			expect(screen.getByTestId('status').textContent).toBe('ready');
+		});
+		expect(screen.getByTestId('setup-open').textContent).toBe('false');
 	});
 });
