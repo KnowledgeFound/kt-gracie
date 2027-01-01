@@ -102,7 +102,7 @@ persistent actor Main {
     description = "Canonical schema for the GRACIE 1.0 anti-corruption Q&A corpus. This is the single source of truth for corpus structure (ADR: OKF rejected as canonical format, 2026-06-19; single canonical representation with no separate authoring layer, 2026-07-09). The corpus is stored in the ICP asset canister, served via the query path, and processed entirely client-side. The canister grading endpoint consumes the same records for its answer key. Schema is Candid-alignable: all types map directly to Motoko records, variants, and Nat.";
     typeOfObject = "object";
     additionalProperties = false;
-    lastUpdated = "2026-10-24T02:45:00Z";
+    lastUpdated = "2027-01-01T22:30:00Z";
     numberOfModules = 5;
     numberOfAssessments = 10; // 2 assessments per module, 5 modules;
     knowledgeUnits = [
@@ -126,7 +126,7 @@ persistent actor Main {
         ];
         image = "anti_corruption_img";
         description = "This knowledge unit provides an overview of corruption, its definitions, and its impact on society. It introduces learners to the concept of corruption, its various forms, and the importance of anti-corruption measures.";
-        icon = "BookOpen";
+        icon = "ShieldCheck";
         block = "leftUp";
         duration = "30 minutes";
         sources = [
@@ -181,9 +181,8 @@ persistent actor Main {
               the **United Nations Convention against Corruption (UNCAC)** criminalise specific offences—such as bribery, 
               embezzlement, trading in influence, abuse of functions, illicit enrichment, and money-laundering—rather 
               than applying a single restrictive definition. Students will compare classic public-office definitions, 
-              such as the World Bank's \"use of public office for private gain,\" with broader frameworks covering the 
-              private sector, such as Transparency International's \"abuse of entrusted power for private gain.\" 
-              Finally, the video breaks down the scales and typologies of corrupt behaviour, helping students differentiate 
+              such as \"use of public office for private gain,\" with broader frameworks covering the private sector, 
+              such as Transparency International's \"abuse of entrusted power for private gain.\" Finally, the video breaks down the scales and typologies of corrupt behaviour, helping students differentiate 
               between **petty corruption**, **grand corruption**, and systemic **state capture**.";
               description = "This video provides an overview of corruption, its definitions, and its impact on society.";
             };
@@ -261,7 +260,7 @@ persistent actor Main {
               assessmentType = #QUIZ;
               questions = [
                 {
-                  questionText = "Moral Vibe Check: Back in the day, how did classical moral philosophers actually define corruption on a personal level?";
+                  questionText = "Back in the day, how did classical moral philosophers actually define corruption on a personal level?";
                   options = [
                     "As a boring clerical error in tax paperwork",
                     "As an optimal market equilibrium where supply meets demand",
@@ -296,7 +295,7 @@ persistent actor Main {
                 {
                   questionText = "Democracy vs. Plutocracy: According to political scientist Karl-Heinz Nassmacher, what's the core difference between a democracy and a plutocracy?";
                   options = [
-                    "Democracy is powered by equal participation of everyday people, while plutocracy is run by filthy rich elites",
+                    "Democracy is powered by equal participation of everyday people, while plutocracy is run by a small group of wealthy individuals",
                     "Democracy relies entirely on stock market trends, while plutocracy uses central command planning",
                     "Democracy bans private companies from existing, while plutocracy relies on them",
                     "Democracy uses vibes-based surveys, while plutocracy uses hard data"
@@ -305,12 +304,12 @@ persistent actor Main {
                   hint = ?"Consider how letting extreme wealth buy political power completely ruins equal representation.";
                 },
                 {
-                  questionText = "The Economics Hustle: According to economist Gary Becker's 1968 rational choice model, why do people actually decide to do shady, corrupt stuff?";
+                  questionText = "The Economics Hustle: According to economist Gary Becker's 1968 rational choice model, why do people actually decide to participate in corruption?";
                   options = [
-                    "Because they have a totally different biological brain structure than law-abiding folks",
-                    "Because they are forced by ancient cultural traditions to break laws",
+                    "Because apparently, having a conscience was never part of their personal development plan",
+                    "Because they believe rules are merely polite suggestions meant for everyone else",
                     "Because the expected payout or benefit feels higher than the risk of getting caught and punished",
-                    "Because they have zero comprehension of basic math or financial risk"
+                    "Because basic risk assessment is clearly asking a little too much of them"
                   ];
                   correctAnswerIndex = 2;
                   hint = ?"Rational choice theory is all about weighing the bag against the penalty.";
@@ -318,7 +317,7 @@ persistent actor Main {
                 {
                   questionText = "The Guilt Tax: In economic models of corruption, what does the term 'moral costs' actually refer to?";
                   options = [
-                    "The internal cringe and guilt you feel when you betray your own values or ethics",
+                    "The internal shame and guilt you feel when you act against your own values or ethics",
                     "The actual legal fines handed down by a judge in court",
                     "The expensive fees you pay to hire external compliance auditors",
                     "The lawyer fees needed to file a civil lawsuit"
@@ -327,7 +326,7 @@ persistent actor Main {
                   hint = ?"Think about the psychological toll of going against your own moral compass.";
                 },
                 {
-                  questionText = "Culture Check: How do researchers studying anti-corruption define 'culture' in their studies?";
+                  questionText = "How do researchers studying anti-corruption define 'culture' in their studies?";
                   options = [
                     "As the official legal code written down by government lawmakers",
                     "As a nation's total gross domestic product (GDP)",
@@ -338,7 +337,7 @@ persistent actor Main {
                   hint = ?"Focus on collective social habits, community traditions, and shared norms.";
                 },
                 {
-                  questionText = "The Culture Trap: What major warning do anti-corruption experts like Rose-Ackerman and Palifka give about blaming everything on 'culture'?";
+                  questionText = "What major warning do anti-corruption experts like Rose-Ackerman and Palifka give about blaming everything on 'culture'?";
                   options = [
                     "That powerful elites can easily weaponize 'culture' as an excuse to get away with corruption",
                     "That studying culture will completely eliminate petty bribery overnight",
@@ -817,7 +816,7 @@ persistent actor Main {
       },
       {
         id = "KU-003";
-        topic = "Youth Led";
+        topic = "YouthLED";
         difficulty = #NORMAL;
         prerequisites = [];
         audience = "Young People & Communities";
@@ -851,7 +850,7 @@ persistent actor Main {
         teachings = [
           {
             id = 0;
-            topic = "Welcome to the Youth Led Module!";
+            topic = "Welcome to the YouthLED Module!";
             difficulty = #EASY;
             knowledgeUnitId = "KU-003";
             keywords = [
@@ -862,11 +861,11 @@ persistent actor Main {
               "Offence Classifications"
             ];
             content = {
-              name = "Welcome to the Youth Led Module!";
+              name = "Welcome to the YouthLED Module!";
               contentType = #VIDEO;
               url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit3/Youth-led%20Intro.mp4";
               detailedDescription = "A welcome message from GRACIE";
-              description = "Welcome message from GRACIE to the YouthLed module";
+              description = "Welcome message from GRACIE to the YouthLED module";
             };
             ktMax = 10;
             duration = 2;
@@ -897,7 +896,7 @@ persistent actor Main {
               local institutional vulnerabilities and power dynamics. Furthermore, students learn to integrate human rights, gender equality, 
               and inclusive design principles into civic initiatives, culminating in actionable strategies for planning, executing, and monitoring safe, 
               measurable community-level anti-corruption projects.";
-              description = "Short introduction into YouthLed Anti-Corruption initiatives";
+              description = "Short introduction into YouthLED Anti-Corruption initiatives";
             };
             ktMax = 10;
             duration = 10;
@@ -905,7 +904,7 @@ persistent actor Main {
           },
           {
             id = 2;
-            topic = "Youth Led Toolkit II - Steps 1 through 5";
+            topic = "YouthLED Toolkit II - Steps 1 through 5";
             difficulty = #NORMAL;
             knowledgeUnitId = "KU-003";
             keywords = [
@@ -916,7 +915,7 @@ persistent actor Main {
               "Offence Classifications"
             ];
             content = {
-              name = "Youth Led Toolkit II - Steps 1 through 5";
+              name = "YouthLED Toolkit II - Steps 1 through 5";
               contentType = #VIDEO;
               url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit3/Submodule_1__Building_a_Youth-Led_Anti-Corruption_Initiative.mp4";
               detailedDescription = "The core message of Building a Youth-Led Anti-Corruption Initiative is that laying a solid, well-researched foundation 
@@ -927,7 +926,7 @@ persistent actor Main {
               conduct local political economy analyses and community interviews. Furthermore, students learn to utilize human-centered design thinking 
               to frame community problems, anticipate operational risks, and apply creative offline and digital communication methods to effectively 
               engage their peers.";
-              description = "In depth video on Youth Led Toolkit - Steps 1 through 5";
+              description = "In depth video on YouthLED Toolkit - Steps 1 through 5";
             };
             ktMax = 10;
             duration = 10;
@@ -935,7 +934,7 @@ persistent actor Main {
           },
           {
             id = 3;
-            topic = "Youth Led Toolkit III - Steps 6 through 10";
+            topic = "YouthLED Toolkit III - Steps 6 through 10";
             difficulty = #NORMAL;
             knowledgeUnitId = "KU-003";
             keywords = [
@@ -946,7 +945,7 @@ persistent actor Main {
               "Offence Classifications"
             ];
             content = {
-              name = "Youth Led Toolkit III - Steps 6 through 10";
+              name = "YouthLED Toolkit III - Steps 6 through 10";
               contentType = #VIDEO;
               url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit3/Submodule_2_The_Implementation_Pipeline__Building_an_Anti-Corruption_Ecosys.mp4";
               detailedDescription = "The core message of **The Implementation Pipeline: Building an Anti-Corruption Ecosystem** focuses on guiding young advocates through 
@@ -955,7 +954,7 @@ persistent actor Main {
               and navigate sensitive environments by prioritizing **personal safety, whistle-blower protections, and risk management**. Additionally, the content equips learners to 
               **educate and mobilize their communities**, execute concrete initiatives like civic monitoring or integrity clubs, and systematically **measure and evaluate their 
               impact** to foster a lasting culture of transparency and accountability.";
-              description = "In depth video on Youth Led Toolkit - Steps 1 through 5";
+              description = "In depth video on YouthLED Toolkit - Steps 1 through 5";
             };
             ktMax = 10;
             duration = 10;
@@ -1187,22 +1186,18 @@ persistent actor Main {
       },
       {
         id = "KU-004";
-        topic = "Digital Innovation and Social Entreprenuership";
+        topic = "AR-VR Co-Lab";
         difficulty = #EASY;
         prerequisites = [];
         level = BEGINNER;
         audience = "Tech & Civil Society";
         learningObjectives = [
-          "Explore emerging technologies and their societal impacts.",
-          "Understand digital ethics and governance.",
-          "Learn about civic technology applications.",
-          "Develop skills for digital innovation and social entrepreneurship."
+          "Explore emerging technologies like AR, VR, and AI.",
+          "Understand the societal impacts of digital innovation.",
         ];
         expectations = [
-          "Understanding digital Innovation and Social Entrepreneurship",
-          "AI & Society impacts",
-          "Digital ethics and governance",
-          "Civic technology applications",
+          "Explore emerging technologies like AR, VR, and AI.",
+          "Understand the societal impacts of digital innovation.",
         ];
         image = "digital_innovation_img";
         description = "Delve into digital innovation and learn about the latest technologies and trends shaping our future.";
@@ -1213,217 +1208,12 @@ persistent actor Main {
           {
             id = 1;
             sourceType = #ARTICLE;
-            detail = "DIGITAL INNOVATION & SOCIAL ENTREPRENEURSHIP";
-            url = ?("https://grace.unodc.org/grace/en/youth-empowerment/digital-innovation.html");
+            detail = "Immersive Education";
+            url = ?("https://immersiveeducation.org/");
           }
         ];
-        teachings = [
-          {
-            id = 0;
-            topic = "Welcome to the Digital Innovation and Social Entrepreneurship Module!";
-            difficulty = #EASY;
-            knowledgeUnitId = "KU-004";
-            keywords = [
-              "digital innovation",
-              "social entrepreneurship",
-              "civic technology",
-              "digital ethics"
-            ];
-            content = {
-              name = "Welcome to the Digital Innovation and Social Entrepreneurship Module!";
-              contentType = #VIDEO;
-              url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit4/Digital%20innovation%20Intro.mp4";
-              detailedDescription = "A welcome message from GRACIE";
-              description = "Welcome message from GRACIE to the Digital Innovation and Social Entrepreneurship module";
-            };
-            ktMax = 10;
-            duration = 2;
-            sequenceNo = 0;
-          },
-          {
-            id = 1;
-            topic = "Digital Innovation and Social Entrepreneurship";
-            difficulty = #EASY;
-            keywords = [
-              "digital innovation",
-              "social entrepreneurship",
-              "civic technology",
-              "digital ethics"
-            ];
-            content = {
-              name = "Digital Innovation and Social Entrepreneurship";
-              contentType = #VIDEO;
-              url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit4/Level_Up_Your_World__The_GRACE_Initiative.mp4";
-              description = "Explore digital innovation and social entrepreneurship through the UNODC GRACE Initiative.";
-              detailedDescription = "**Digital innovation** and **Social entrepreneurship** are framed around **youth empowerment** 
-              and **investing in young people's interest in using technology to strengthen business integrity** and 
-              combat corruption. Through initiatives such as the **GRACE Initiative** and regional **Coding4Integrity** 
-              youth anti-corruption hackathons, the UNODC leverages technology and entrepreneurial problem-solving to engage young 
-              innovators directly in developing integrity solutions. However, because the sources in your notebook contain only article 
-              and event titles, they do not provide comprehensive definitions or formal institutional frameworks detailing how the 
-              UNODC formally defines these terms.";
-            };
-            ktMax = 10;
-            duration = 15;
-            sequenceNo = 1;
-            knowledgeUnitId = "KU-004";
-          },
-          {
-            id = 3;
-            topic = "Code4Integrity Hackathons";
-            difficulty = #EASY;
-            keywords = [
-              "digital innovation",
-              "social entrepreneurship",
-              "civic technology",
-              "digital ethics"
-            ];
-            content = {
-              name = "Code4Interity Hackathons";
-              contentType = #VIDEO;
-              url = "https://mediaadminkf@media.knowledgefound.org/media.knowledgefound.org/gracie/video/KnowledgeUnit4/Coding4Integrity__The_Glitch_Fixers.mp4";
-              description = "Explore the Code4Integrity Hackathons and how they empower youth to develop technology-driven solutions for integrity and social change.";
-              detailedDescription = "Sponsored by the **UN Office on Drugs and Crime (UNODC)**, the **Coding4Integrity Hackathons** are a global competition series bringing 
-              together young developers and innovators to tackle corruption using technology. With editions held across regions such as Brazil, Mexico, Hong Kong, and 
-              South Africa, the initiative channels youth technical enthusiasm into strengthening business integrity and accountability. Competing across specialised 
-              focus areas such as Artificial Intelligence and Decentralised Commerce, participants take on the core objective of developing creative digital tools that 
-              advance anti-corruption education, transparency, and public integrity.";
-            };
-            ktMax = 10;
-            duration = 15;
-            sequenceNo = 2;
-            knowledgeUnitId = "KU-004";
-          }
-        ];
-        assessments = [
-          {
-            id = 1;
-            maxScore = 10;
-            pointScore = 1;
-            flashcard = null;
-            ktMax = 10;
-            duration = 15;
-            difficulty = #EASY;
-            sequenceNo = 3;
-            knowledgeUnitId = "KU-004";
-            quiz = ?{
-              id = 1;
-              assessmentType = #QUIZ;
-              questions = [
-                {
-                  questionText = "What is a primary goal of the UNODC GRACE Initiative?";
-                  options = [
-                    "To build international sports arenas and fund youth athletic leagues",
-                    "To empower youth through ethics, education, and technology to promote integrity",
-                    "To replace traditional school curricula with mandatory standardized legal exams",
-                    "To develop commercial video games focused strictly on private enterprise"
-                  ];
-                  correctAnswerIndex = 1;
-                  hint = ?"Focus on the combination of education, youth engagement, and ethical technology.";
-                },
-                {
-                  questionText = "How is social entrepreneurship best defined in the context of civic innovation?";
-                  options = [
-                    "Launching a strictly profit-driven enterprise to maximize shareholder returns",
-                    "Posting viral promotional content on social media platforms for brand awareness",
-                    "Establishing ventures or projects that create innovative solutions to community and social challenges",
-                    "Operating exclusively within traditional government bureaucracies to enforce regulations"
-                  ];
-                  correctAnswerIndex = 2;
-                  hint = ?"Think about combining entrepreneurial methods with a focus on solving social problems.";
-                },
-                {
-                  questionText = "In what way can digital technology effectively combat corruption and promote accountability?";
-                  options = [
-                    "By restricting public access to institutional data and centralizing records",
-                    "By replacing public open-source software with proprietary, encrypted offline databases",
-                    "By deploying transparent digital tools, open data platforms, and public tracking systems",
-                    "By automating high-volume marketing communications to obscure public spending"
-                  ];
-                  correctAnswerIndex = 2;
-                  hint = ?"Consider tools that increase visibility, open data access, and public oversight.";
-                },
-                {
-                  questionText = "What takes place during a GRACE-sponsored youth hackathon?";
-                  options = [
-                    "Collaborative teams design technology-driven solutions to tackle real-world integrity and social issues",
-                    "Participants compete to gain unauthorized access to secure financial networks",
-                    "Individual developers race against time to maximize typing speed and accuracy",
-                    "Esports teams compete in commercial multi-player gaming tournaments for cash prizes"
-                  ];
-                  correctAnswerIndex = 0;
-                  hint = ?"Look for a collaborative event focused on solving real civic and ethical challenges using tech.";
-                },
-                {
-                  questionText = "What does institutional transparency mean in governance and community decision-making?";
-                  options = [
-                    "Conducting strategic planning exclusively through closed-door executive sessions",
-                    "Publishing clear, accessible information so citizens can observe and understand official actions",
-                    "Restricting public documentation to simplified summaries without supporting financial records",
-                    "Mandating physical architectural changes to government facilities"
-                  ];
-                  correctAnswerIndex = 1;
-                  hint = ?"Focus on open access to information and clear visibility into decisions.";
-                },
-                {
-                  questionText = "Which educational approaches are utilized by the GRACE Initiative to engage younger audiences effectively?";
-                  options = [
-                    "Exclusive reliance on dense legal codes and academic research monographs",
-                    "Rote memorization drills and high-stakes standardized testing protocols",
-                    "Interactive digital media, storybooks, and gamified learning platforms",
-                    "Mandatory evening lectures delivered by senior anti-corruption compliance officers"
-                  ];
-                  correctAnswerIndex = 2;
-                  hint = ?"Think about engaging, creative, and interactive tools designed for modern learners.";
-                },
-                {
-                  questionText = "Which of the following represents a digital innovation aimed at enhancing civic fairness?";
-                  options = [
-                    "A social media filter designed to alter photo aesthetics",
-                    "An automated script that generates repetitive promotional messages online",
-                    "A competitive gaming mechanism that rewards evasive strategy",
-                    "A secure public reporting mobile application for tracking and logging public service delivery issues"
-                  ];
-                  correctAnswerIndex = 3;
-                  hint = ?"Identify the option that directly connects digital tools with civic accountability and reporting.";
-                },
-                {
-                  questionText = "What is a major social benefit of fostering youth-led social entrepreneurship?";
-                  options = [
-                    "It addresses pressing community needs through sustainable and creative problem-solving",
-                    "It guarantees immediate commercial profitability for early-stage ventures",
-                    "It discourages formal academic education in favor of rapid venture creation",
-                    "It focuses venture capital exclusively on automated financial trading tools"
-                  ];
-                  correctAnswerIndex = 0;
-                  hint = ?"Consider how young founders create practical solutions tailored to community needs.";
-                },
-                {
-                  questionText = "How does the GRACE Initiative support real-world youth action beyond conventional classroom instruction?";
-                  options = [
-                    "By offering targeted youth grants, facilitating global dialogues, and backing community action projects",
-                    "By mandating additional study hours in specialized legal theory",
-                    "By sponsoring regional athletic tournaments and sports leagues",
-                    "By distributing hardware devices without educational context or program support"
-                  ];
-                  correctAnswerIndex = 0;
-                  hint = ?"Look for proactive support mechanisms like seed funding, dialogue platforms, and project sponsorship.";
-                },
-                {
-                  questionText = "In the context of the UNODC, what does the acronym GRACE represent?";
-                  options = [
-                    "Global Research and Cultural Engagement Initiative",
-                    "Government Rules and Community Enforcement Project",
-                    "Global Resource for Anti-Corruption Education and Youth Empowerment",
-                    "Green Resources and Climate Action for Educational Systems"
-                  ];
-                  correctAnswerIndex = 2;
-                  hint = ?"Remember the dual emphasis on anti-corruption education and youth empowerment.";
-                }
-              ];
-            };
-          }
-        ];
+        teachings = [];
+        assessments = [];
         tokenReward = 10;
         summary = {
           id = 1;
@@ -1453,7 +1243,7 @@ persistent actor Main {
       },
       {
         id = "KU-005";
-        topic = "Youth Engagement in Anti-Corruption Policy"; 
+        topic = "Youth Engagement in Anti-Corruption Efforts"; 
         difficulty = #EASY;
         prerequisites = [];
         audience = "Local Leaders & NGOs";
@@ -1473,7 +1263,7 @@ persistent actor Main {
           "Track progress using meaningful indicators, reliable data, and regular reviews."
         ];
         image = "community_img";
-        description = "Connect with others and learn about the importance of community engagement and development.";
+        description = "Learn how to meaningfully engage youth in anti-corruption policy and initiatives, ensuring their voices are heard and their contributions valued.";
         icon = "Globe";
         block = "rightDown";
         duration = "2 hours";
@@ -1485,28 +1275,236 @@ persistent actor Main {
             url = ?("https://grace.unodc.org/grace/en/youth-empowerment/policy-guide-for-national-anti-corruption-authorities-on-meaningful-youth-engagement-in-anti-corruption-work.html");
           }
         ];
-        teachings = [];
-        assessments = [];
+        teachings = [
+          {
+            id = 0;
+            topic = "Welcome to the Youth Engagement in Anti-Corruption Efforts Module!";
+            difficulty = #EASY;
+            knowledgeUnitId = "KU-005";
+            keywords = [
+              "youth engagement",
+              "anti-corruption policy",
+              "policy guide",
+              "youth empowerment"
+            ];
+            content = {
+              name = "Welcome to the Youth Engagement in Anti-Corruption Efforts Module!";
+              contentType = #VIDEO;
+              url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit5/Policy%20Intro.mp4";
+              detailedDescription = "A welcome message from GRACIE";
+              description = "Welcome message from GRACIE to the Youth Engagement in Anti-Corruption Efforts module";
+            };
+            ktMax = 10;
+            duration = 2;
+            sequenceNo = 0;
+          },
+          {
+            id = 1;
+            topic = "Introduction to Youth Engagement in Anti-Corruption Efforts";
+            difficulty = #EASY;
+            keywords = [
+              "youth engagement",
+              "anti-corruption policy",
+              "policy guide",
+              "youth empowerment"
+            ];
+            content = {
+              name = "Introduction to Youth Engagement in Anti-Corruption Efforts";
+              contentType = #VIDEO;
+              url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit5/Introduction__Unlocking_Co-Op_Mode__Youth_Against_The_Glitch.mp4";
+              description = "Explore the importance of youth engagement in anti-corruption policy and how it can strengthen integrity initiatives.";
+              detailedDescription = "Introduction: Unlocking Co-Op Mode: Youth Against The Glitch explains how corruption acts like a systemic glitch 
+              that breaks the rules of fairness, draining vital resources away from communities, schools, and essential public services. It explores 
+              why tackling this challenge cannot be left to adult officials alone, introducing viewers to the concept of Co-Op Mode—a 
+              collaborative partnership between young people and anti-corruption authorities. The video breaks down the three essential ways youth can 
+              actively take part in fixing these glitches: speaking up with their **voice** to advocate for fair treatment, offering their insight 
+              into issues affecting their generation, and taking direct action through peer-led initiatives and creative community solutions. 
+              Ultimately, it emphasizes that young people have the power, perspective, and responsibility to team up with leaders and help build a 
+              more transparent, just society.";
+            }; 
+            ktMax = 10;
+            duration = 15;
+            sequenceNo = 1;
+            knowledgeUnitId = "KU-005";
+          },
+          {
+            id = 2;
+            topic = "The Core idea behind Youth Engagement in Anti-Corruption Efforts";
+            difficulty = #EASY;
+            keywords = [
+              "youth engagement",
+              "anti-corruption policy",
+              "policy guide",
+              "youth empowerment"
+            ];
+            content = {
+              name = "The Core idea behind Youth Engagement in Anti-Corruption Efforts";
+              contentType = #VIDEO;
+              url = "https://media.knowledgefound.org/gracie/video/KnowledgeUnit5/Submodule_1__Level_Up%21_Fighting_Corruption_in_Co-Op_Mode.mp4";
+              description = "Explore how young people and anti-corruption authorities can team up to tackle corruption and build a fairer world.";
+              detailedDescription = "This video focuses on how young people and anti-corruption authorities can team up to tackle corruption and build a fairer world. 
+              It breaks down the three powerful ways youth contribute to the mission: speaking up with their voice through constructive dialogue, sharing valuable 
+              insights and everyday experiences to shape policies, and taking direct action by leading projects and awareness campaigns. The video explores the vital 
+              difference between genuine, meaningful engagement and tokenism, explaining why real teamwork requires diverse voices, supportive environments, shared 
+              leadership across generations, quality participation, and true empowerment. Finally, it outlines the key areas where young people make a real difference—from 
+              prevention and public education to creative outreach, policymaking, and supporting justice—showing viewers that when communities unlock 
+              co-op mode, integrity wins.";
+            };
+            ktMax = 10;
+            duration = 15;
+            sequenceNo = 2;
+            knowledgeUnitId = "KU-005";
+          }
+        ];
+        assessments = [
+          {
+            id = 1;
+            maxScore = 10;
+            pointScore = 1;
+            flashcard = null;
+            ktMax = 10;
+            duration = 15;
+            difficulty = #EASY;
+            sequenceNo = 3;
+            knowledgeUnitId = "KU-005";
+            quiz = ?{
+              id = 1;
+              assessmentType = #QUIZ;
+              questions = [
+                {
+                  questionText = "What operational age range does the policy guide adopt when defining youth in anti-corruption work?";
+                  options = [
+                    "12 to 24 years old",
+                    "18 to 35 years old",
+                    "15 to 30 years old",
+                    "10 to 18 years old"
+                  ];
+                  correctAnswerIndex = 2;
+                  hint = ?"Consider the extended definition that accommodates diverse transitions into adulthood.";
+                },
+                {
+                  questionText = "Which form of youth contribution involves collecting grassroots data, feedback, and lived experiences to inform anti-corruption strategies?";
+                  options = [
+                    "Insight",
+                    "Voice",
+                    "Action",
+                    "Oversight"
+                  ];
+                  correctAnswerIndex = 0;
+                  hint = ?"Think about knowledge-gathering and evidence that informs policy design.";
+                },
+                {
+                  questionText = "In what way is youth 'Voice' distinct from other contribution types within anti-corruption initiatives?";
+                  options = [
+                    "It requires young people to run enforcement investigations independently",
+                    "It centers on constructive dialogue, advocacy, and expressing viewpoints in decision-making spaces",
+                    "It focuses solely on financial auditing and data analytics",
+                    "It restricts youth participation to silent observation at conferences"
+                  ];
+                  correctAnswerIndex = 1;
+                  hint = ?"Focus on dialogue, perspectives, and representation.";
+                },
+                {
+                  questionText = "A youth group designs and executes a community-level awareness roadshow on public integrity. Which form of contribution does this demonstrate?";
+                  options = [
+                    "Voice",
+                    "Insight",
+                    "Coordination",
+                    "Action"
+                  ];
+                  correctAnswerIndex = 3;
+                  hint = ?"This involves actively implementing, leading, or delivering an initiative.";
+                },
+                {
+                  questionText = "Which of the following defines tokenism in youth engagement programmes?";
+                  options = [
+                    "Superficial or decorative involvement where young people have no genuine influence on decisions",
+                    "Providing young people with dedicated budgets and mentorship",
+                    "Ensuring marginalized youth from rural areas have equal representation",
+                    "Allowing youth to lead institutional monitoring and evaluation"
+                  ];
+                  correctAnswerIndex = 0;
+                  hint = ?"Reflect on symbolic participation without real voice or structural power.";
+                },
+                {
+                  questionText = "Which of the five core themes focuses on dismantling financial, legal, and social barriers to ensure all young people can participate safely?";
+                  options = [
+                    "Youth empowerment",
+                    "Quality youth participation",
+                    "Engagement-enabling environment",
+                    "Intergenerational collaboration"
+                  ];
+                  correctAnswerIndex = 2;
+                  hint = ?"Look for the theme that creates supportive, secure conditions and removes institutional obstacles.";
+                },
+                {
+                  questionText = "How is 'Intergenerational Collaboration' best described within the meaningful engagement framework?";
+                  options = [
+                    "Replacing all senior personnel with younger activists under 25",
+                    "Limiting youth to observing meetings led entirely by senior officials",
+                    "A mutual partnership where experienced professionals and youth share power, knowledge, and perspectives",
+                    "Requiring youth to undergo a probationary period before their opinions are recorded"
+                  ];
+                  correctAnswerIndex = 2;
+                  hint = ?"It is a two-way street combining institutional experience with fresh youth perspectives.";
+                },
+                {
+                  questionText = "Ensuring that youth contributions lead to tangible capability development, agency, and leadership skills relates to which core theme?";
+                  options = [
+                    "Engagement-enabling environment",
+                    "Diversity and inclusion",
+                    "Intergenerational collaboration",
+                    "Youth empowerment"
+                  ];
+                  correctAnswerIndex = 3;
+                  hint = ?"Think about building lasting competencies, autonomy, and leadership capacity.";
+                },
+                {
+                  questionText = "How can youth meaningfully contribute to an anti-corruption authority's 'Prevention' function?";
+                  options = [
+                    "By identifying corruption vulnerabilities in public services like school admissions or licensing through youth audits",
+                    "By issuing formal judicial subpoenas and arrest warrants to suspect entities",
+                    "By managing national fiscal budgets without oversight",
+                    "By serving as armed tactical support during anti-corruption raids"
+                  ];
+                  correctAnswerIndex = 0;
+                  hint = ?"Prevention centers on identifying systemic loopholes and improving processes before corruption occurs.";
+                },
+                {
+                  questionText = "In what way can young people support an authority's 'Public Outreach and Awareness-Raising' area?";
+                  options = [
+                    "By conducting internal disciplinary trials for public servants",
+                    "By drafting confidential intergovernmental treaties",
+                    "By translating complex integrity messages into creative, peer-led digital campaigns and community events",
+                    "By serving as the sole legal counsel during prosecution hearings"
+                  ];
+                  correctAnswerIndex = 2;
+                  hint = ?"Consider their strengths in peer communication, relatable storytelling, and digital media.";
+                }
+              ];
+            };
+          }
+        ];
         tokenReward = 10;
         summary = {
           id = 1;
-          sequenceNo = 1;
+          sequenceNo = 4;
           inforgraphic = ?{
-            name = "Youth Engagement in Anti-Corruption Policy Infographic";
+            name = "Youth Engagement in Anti-Corruption Efforts Infographic";
             contentType = #INFORGRAPHIC;
             url = "https://notebooklm.link.google/wkVdqQgmMlAk";
-            description = "An infographic on Youth Engagement in Anti-Corruption Policy.";
+            description = "An infographic on Youth Engagement in Anti-Corruption Efforts.";
             detailedDescription = "";
           };
           slideDeck = ?{
-            name = "Youth Engagement in Anti-Corruption Policy Slide Deck";
+            name = "Youth Engagement in Anti-Corruption Efforts Slide Deck";
             contentType = #SLIDEDECK;
             url = "https://notebooklm.link.google/ddHDGD5O5dm7";
             description = "A slide deck on youth engagement in anti-corruption policy.";
             detailedDescription = "";
           };
           podcast = ?{
-            name = "Youth Engagement in Anti-Corruption Policy Podcast";
+            name = "Youth Engagement in Anti-Corruption Efforts Podcast";
             contentType = #PODCAST;
             url = "https://notebooklm.link.google/Ynpq7ndo3W0g";
             description = "A podcast on youth engagement in anti-corruption policy.";
