@@ -102,7 +102,7 @@ persistent actor Main {
     description = "Canonical schema for the GRACIE 1.0 anti-corruption Q&A corpus. This is the single source of truth for corpus structure (ADR: OKF rejected as canonical format, 2026-06-19; single canonical representation with no separate authoring layer, 2026-07-09). The corpus is stored in the ICP asset canister, served via the query path, and processed entirely client-side. The canister grading endpoint consumes the same records for its answer key. Schema is Candid-alignable: all types map directly to Motoko records, variants, and Nat.";
     typeOfObject = "object";
     additionalProperties = false;
-    lastUpdated = "2026-11-27T12:00:00Z";
+    lastUpdated = "2027-01-01T22:30:00Z";
     numberOfModules = 5;
     numberOfAssessments = 10; // 2 assessments per module, 5 modules;
     knowledgeUnits = [
@@ -181,9 +181,8 @@ persistent actor Main {
               the **United Nations Convention against Corruption (UNCAC)** criminalise specific offences—such as bribery, 
               embezzlement, trading in influence, abuse of functions, illicit enrichment, and money-laundering—rather 
               than applying a single restrictive definition. Students will compare classic public-office definitions, 
-              such as the World Bank's \"use of public office for private gain,\" with broader frameworks covering the 
-              private sector, such as Transparency International's \"abuse of entrusted power for private gain.\" 
-              Finally, the video breaks down the scales and typologies of corrupt behaviour, helping students differentiate 
+              such as \"use of public office for private gain,\" with broader frameworks covering the private sector, 
+              such as Transparency International's \"abuse of entrusted power for private gain.\" Finally, the video breaks down the scales and typologies of corrupt behaviour, helping students differentiate 
               between **petty corruption**, **grand corruption**, and systemic **state capture**.";
               description = "This video provides an overview of corruption, its definitions, and its impact on society.";
             };
@@ -261,7 +260,7 @@ persistent actor Main {
               assessmentType = #QUIZ;
               questions = [
                 {
-                  questionText = "Moral Vibe Check: Back in the day, how did classical moral philosophers actually define corruption on a personal level?";
+                  questionText = "Back in the day, how did classical moral philosophers actually define corruption on a personal level?";
                   options = [
                     "As a boring clerical error in tax paperwork",
                     "As an optimal market equilibrium where supply meets demand",
@@ -296,7 +295,7 @@ persistent actor Main {
                 {
                   questionText = "Democracy vs. Plutocracy: According to political scientist Karl-Heinz Nassmacher, what's the core difference between a democracy and a plutocracy?";
                   options = [
-                    "Democracy is powered by equal participation of everyday people, while plutocracy is run by filthy rich elites",
+                    "Democracy is powered by equal participation of everyday people, while plutocracy is run by a small group of wealthy individuals",
                     "Democracy relies entirely on stock market trends, while plutocracy uses central command planning",
                     "Democracy bans private companies from existing, while plutocracy relies on them",
                     "Democracy uses vibes-based surveys, while plutocracy uses hard data"
@@ -305,12 +304,12 @@ persistent actor Main {
                   hint = ?"Consider how letting extreme wealth buy political power completely ruins equal representation.";
                 },
                 {
-                  questionText = "The Economics Hustle: According to economist Gary Becker's 1968 rational choice model, why do people actually decide to do shady, corrupt stuff?";
+                  questionText = "The Economics Hustle: According to economist Gary Becker's 1968 rational choice model, why do people actually decide to participate in corruption?";
                   options = [
-                    "Because they have a totally different biological brain structure than law-abiding folks",
-                    "Because they are forced by ancient cultural traditions to break laws",
+                    "Because apparently, having a conscience was never part of their personal development plan",
+                    "Because they believe rules are merely polite suggestions meant for everyone else",
                     "Because the expected payout or benefit feels higher than the risk of getting caught and punished",
-                    "Because they have zero comprehension of basic math or financial risk"
+                    "Because basic risk assessment is clearly asking a little too much of them"
                   ];
                   correctAnswerIndex = 2;
                   hint = ?"Rational choice theory is all about weighing the bag against the penalty.";
@@ -318,7 +317,7 @@ persistent actor Main {
                 {
                   questionText = "The Guilt Tax: In economic models of corruption, what does the term 'moral costs' actually refer to?";
                   options = [
-                    "The internal cringe and guilt you feel when you betray your own values or ethics",
+                    "The internal shame and guilt you feel when you act against your own values or ethics",
                     "The actual legal fines handed down by a judge in court",
                     "The expensive fees you pay to hire external compliance auditors",
                     "The lawyer fees needed to file a civil lawsuit"
@@ -327,7 +326,7 @@ persistent actor Main {
                   hint = ?"Think about the psychological toll of going against your own moral compass.";
                 },
                 {
-                  questionText = "Culture Check: How do researchers studying anti-corruption define 'culture' in their studies?";
+                  questionText = "How do researchers studying anti-corruption define 'culture' in their studies?";
                   options = [
                     "As the official legal code written down by government lawmakers",
                     "As a nation's total gross domestic product (GDP)",
@@ -338,7 +337,7 @@ persistent actor Main {
                   hint = ?"Focus on collective social habits, community traditions, and shared norms.";
                 },
                 {
-                  questionText = "The Culture Trap: What major warning do anti-corruption experts like Rose-Ackerman and Palifka give about blaming everything on 'culture'?";
+                  questionText = "What major warning do anti-corruption experts like Rose-Ackerman and Palifka give about blaming everything on 'culture'?";
                   options = [
                     "That powerful elites can easily weaponize 'culture' as an excuse to get away with corruption",
                     "That studying culture will completely eliminate petty bribery overnight",
