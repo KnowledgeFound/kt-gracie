@@ -21,8 +21,9 @@ const BRAIN_OPTIONS: { value: GracieBrain; label: string }[] = [
 export default function AiPanel() {
 	const { settings, update } = useSettings();
 	const { ai } = settings;
-	const { modelLabel, approxMB, status, openSetup } = useGracieAI();
+	const { modelLabel, approxMB, cached, status, openSetup, enable } = useGracieAI();
 	const loaded = status === 'ready' || status === 'generating';
+	const busy = status === 'downloading' || status === 'loading';
 
 	return (
 		<div className="space-y-4">
@@ -52,8 +53,12 @@ export default function AiPanel() {
 						options={BRAIN_OPTIONS}
 						onChange={(brain) => {
 							update('ai', { brain });
-							// Explain the download before it starts.
-							if (brain === 'intelligence' && !loaded) openSetup();
+							// Explain the download before it starts; if already cached on disk,
+							// warm silently from cache without popping up the consent modal (#47).
+							if (brain === 'intelligence' && !loaded && !busy) {
+								if (cached) void enable();
+								else openSetup();
+							}
 						}}
 						label="Gracie's brain"
 					/>
@@ -65,7 +70,7 @@ export default function AiPanel() {
 
 				<SettingRow
 					title="Load when the city opens"
-					description="Otherwise the model is fetched the first time you ask her something."
+					description="Otherwise tap Load in the chat or above when you are ready to download it."
 				>
 					<Toggle
 						checked={ai.preload}

@@ -15,12 +15,20 @@ export default function ModelStatusCard() {
 		error,
 		modelLabel,
 		approxMB,
+		cached,
 		disable,
+		enable,
 		openSetup,
 		mode,
 	} = useGracieAI();
 
-	const pct = download?.ratio == null ? null : Math.round(download.ratio * 100);
+	const mb = (bytes: number) => `${(bytes / 1e6).toFixed(0)} MB`;
+	const pct =
+		download?.ratio != null
+			? Math.min(100, Math.round(download.ratio * 100))
+			: download && download.loaded > 0 && approxMB > 0
+			? Math.min(99, Math.round((download.loaded / (approxMB * 1e6)) * 100))
+			: null;
 
 	if (status === 'unsupported') {
 		return (
@@ -58,7 +66,11 @@ export default function ModelStatusCard() {
 				<div className="min-w-0 flex-1">
 					<p className="gracieModel__title">
 						{status === 'downloading'
-							? `Downloading ${modelLabel}${pct === null ? '' : ` — ${pct}%`}`
+							? download && download.loaded > 0
+								? `Downloading ${modelLabel} — ${mb(download.loaded)} of ${
+										download.total > 0 ? mb(download.total) : `~${approxMB} MB`
+								  }${pct === null ? '' : ` (${pct}%)`}`
+								: `Downloading ${modelLabel} (~${approxMB} MB)`
 							: `Starting ${modelLabel}`}
 					</p>
 					<p className="gracieModel__blurb">
@@ -100,14 +112,20 @@ export default function ModelStatusCard() {
 				</p>
 				<p className="gracieModel__blurb">
 					{mode === 'robot'
-						? 'Gracie is using scripted replies. Switch to Intelligence mode in Settings for answers written on your device.'
+						? 'Gracie is using verified course notes and scripted replies. Switch to Intelligence mode in Settings for free-form on-device answers.'
+						: cached
+						? 'Cached on this device — no extra download needed.'
 						: `About ${approxMB} MB to download, once.`}
 				</p>
 			</div>
 			{mode === 'intelligence' && (
-				<button type="button" className="gracieModel__action" onClick={openSetup}>
+				<button
+					type="button"
+					className="gracieModel__action"
+					onClick={() => (cached ? void enable() : openSetup())}
+				>
 					<CloudDownload className="size-3.5" aria-hidden="true" />
-					Load
+					{cached ? 'Start' : 'Load'}
 				</button>
 			)}
 		</div>

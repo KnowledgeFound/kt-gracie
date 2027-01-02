@@ -79,7 +79,20 @@
 	padding: 0.5rem 1rem 0.65rem;
 	border-top: 1px solid rgb(var(--line-soft));
 }
+.gracieChat__suggestions--compact {
+	padding: 0.4rem 1rem;
+}
 .gracieChat__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gracieChat__suggestions--compact .gracieChat__chips {
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.gracieChat__suggestions--compact .gracieChat__chips::-webkit-scrollbar { display: none; }
+.gracieChat__suggestions--compact .gracieChat__chip {
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
 .gracieChat__chip {
 	font-size: 0.75rem;
 	padding: 0.35rem 0.65rem;

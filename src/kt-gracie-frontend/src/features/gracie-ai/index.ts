@@ -3,6 +3,12 @@ export { GracieAIProvider, useGracieAI } from './context';
 export { useLearnerFacts } from './hooks/useLearnerFacts';
 export { askGracie } from './ask';
 export { classify } from './classify';
+export {
+	COURSE_ENTRIES,
+	lookupCourseKnowledge,
+	formatCourseReply,
+	contradictsCourseFact,
+} from './courseKnowledge';
 export { bandFor, CITY_TIERS } from './tiers';
 export { guardReply, templateReply, scriptedReply, leadSentence } from './replies';
 export { shapeReply, usableNudge } from './shape';

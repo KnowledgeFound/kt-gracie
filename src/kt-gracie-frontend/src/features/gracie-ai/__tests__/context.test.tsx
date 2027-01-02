@@ -1,13 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GracieAIProvider, useGracieAI } from '../context';
-import { loadEngine, type LoadProgress } from '../engine';
+import { loadEngine, unloadEngine, type LoadProgress } from '../engine';
 import type { LearnerFacts } from '../types';
 
 const mockState = {
 	brain: 'intelligence' as 'robot' | 'intelligence',
 	preload: false,
 	loaded: false,
+	cached: false,
 };
 
 let progressCb: ((p: LoadProgress) => void) | undefined;
@@ -38,6 +39,7 @@ vi.mock('../engine', () => ({
 	MODEL: { label: 'LFM2-350M', repo: 'test/repo', file: 'test.gguf', approxMB: 229 },
 	engineSupported: () => true,
 	engineLoaded: () => mockState.loaded,
+	hasCachedModel: () => mockState.cached,
 	loadEngine: vi.fn((onProgress?: (p: LoadProgress) => void) => {
 		progressCb = onProgress;
 		return new Promise<void>((resolve) => {
@@ -76,6 +78,16 @@ function Harness() {
 			>
 				Ask progress
 			</button>
+			<button
+				type="button"
+				onClick={async () => {
+					const reply = await ask('What is petty corruption?', sampleFacts);
+					const el = document.getElementById('reply-out');
+					if (el) el.textContent = reply.text;
+				}}
+			>
+				Ask petty
+			</button>
 			<span id="reply-out" data-testid="reply-out" />
 		</div>
 	);
@@ -84,9 +96,11 @@ function Harness() {
 describe('GracieAIProvider', () => {
 	beforeEach(() => {
 		vi.mocked(loadEngine).mockClear();
+		vi.mocked(unloadEngine).mockClear();
 		mockState.brain = 'intelligence';
 		mockState.preload = false;
 		mockState.loaded = false;
+		mockState.cached = false;
 		progressCb = undefined;
 		resolveLoad = undefined;
 	});
@@ -138,5 +152,69 @@ describe('GracieAIProvider', () => {
 			expect(screen.getByTestId('reply-out').textContent).toContain('Amara, you have finished 1 of 5 modules');
 		});
 		expect(loadEngine).not.toHaveBeenCalled();
+	});
+
+	it('silently warms up from browser cache on reload without popping up setup modal (#47)', async () => {
+		mockState.cached = true;
+		render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		expect(screen.getByTestId('setup-open').textContent).toBe('false');
+		expect(loadEngine).toHaveBeenCalledTimes(1);
+
+		act(() => {
+			resolveLoad?.();
+		});
+		await waitFor(() => {
+			expect(screen.getByTestId('status').textContent).toBe('ready');
+		});
+		expect(screen.getByTestId('setup-open').textContent).toBe('false');
+	});
+
+	it('answers direct high-confidence course questions immediately even while cached model warmup is in flight', async () => {
+		mockState.cached = true;
+		render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		// Warmup started in background, still downloading (resolveLoad not called yet).
+		expect(loadEngine).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole('button', { name: 'Ask petty' }));
+
+		await waitFor(() => {
+			expect(screen.getByTestId('reply-out').textContent).toMatch(/everyday abuse of entrusted power/i);
+		});
+	});
+
+	it('unloads the model immediately if the learner switches to Robot mode mid-download', async () => {
+		const { rerender } = render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Start download' }));
+		expect(screen.getByTestId('status').textContent).toBe('downloading');
+
+		// Switch back to Robot mode while loadEngine is still in flight.
+		mockState.brain = 'robot';
+		rerender(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		act(() => {
+			resolveLoad?.();
+		});
+		await waitFor(() => {
+			expect(screen.getByTestId('status').textContent).toBe('idle');
+		});
+		expect(unloadEngine).toHaveBeenCalled();
 	});
 });

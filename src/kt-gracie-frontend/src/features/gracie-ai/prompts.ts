@@ -1,3 +1,4 @@
+import type { CourseEntry } from './courseKnowledge';
 import type { LearnerFacts } from './types';
 
 /**
@@ -57,8 +58,20 @@ export function blendedMessages(f: LearnerFacts): ChatMessage[] {
 }
 
 /** Teaching and explaining, where the model does the real work. */
-export function textMessages(ask: string, f: LearnerFacts, maxSentences = 3): ChatMessage[] {
+export function textMessages(
+	ask: string,
+	f: LearnerFacts,
+	maxSentences = 3,
+	reference?: CourseEntry,
+): ChatMessage[] {
 	const subject = f.subject ?? 'the United Nations Convention against Corruption';
+	// Inject verified course facts into the final user turn (rather than the
+	// system prompt) so wllama's KV prefix cache (`cache_prompt: true`) reuses
+	// the entire system + few-shot prefix across turns while grounding the answer.
+	const userContent = reference
+		? `Verified course note (${reference.module} module): ${reference.answer}\n` +
+		  `Using this verified note and never contradicting it, answer the learner: ${ask}`
+		: ask;
 	return [
 		{
 			role: 'system',
@@ -79,6 +92,6 @@ export function textMessages(ask: string, f: LearnerFacts, maxSentences = 3): Ch
 			content:
 				'It means the decisions and the reasons behind them are visible to people outside the room: who bid, what they offered, and why one was chosen. Where that record is missing, favours are very hard to spot after the fact.',
 		},
-		{ role: 'user', content: ask },
+		{ role: 'user', content: userContent },
 	];
 }

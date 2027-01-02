@@ -54,21 +54,42 @@ describe('GracieChat', () => {
 		Element.prototype.scrollTo = vi.fn();
 	});
 
-	it('greets the learner by name and introduces Gracie when opened (#70)', () => {
+	it('greets the learner by name and introduces Gracie including course material when opened (#70, #5)', () => {
 		render(<GracieChat open onClose={vi.fn()} />);
 
 		expect(screen.getByText(/Hi Amara, I'm Gracie/i)).toBeTruthy();
-		expect(screen.getByText(/Ask me about your progress or your city\./i)).toBeTruthy();
+		expect(screen.getByText(/Ask me about your progress, your city, or the course material\./i)).toBeTruthy();
+		expect(screen.getByText(/Robot mode uses verified course notes and scripted replies/i)).toBeTruthy();
 	});
 
-	it('adapts the greeting when Intelligence mode is ready (#70)', () => {
+	it('shows accurate unloaded Intelligence footer copy when Intelligence mode is idle', () => {
 		mockAIState.mode = 'intelligence';
-		mockAIState.status = 'ready';
+		mockAIState.status = 'idle';
 
 		render(<GracieChat open onClose={vi.fn()} />);
 
-		expect(screen.getByText(/Hi Amara, I'm Gracie/i)).toBeTruthy();
-		expect(screen.getByText(/course material/i)).toBeTruthy();
+		expect(screen.getByText(/Intelligence mode is not loaded yet/i)).toBeTruthy();
+	});
+
+	it('switches suggestion chips to compact single-row strip after the first turn (#69)', async () => {
+		mockAsk.mockResolvedValue({
+			text: 'Amara, you have finished 1 of 5 modules.',
+			source: 'data',
+			route: 'template:progress',
+		});
+
+		render(<GracieChat open onClose={vi.fn()} />);
+
+		const suggestionsBefore = screen.getByLabelText('Suggested questions');
+		expect(suggestionsBefore.className).not.toContain('gracieChat__suggestions--compact');
+
+		fireEvent.click(screen.getByRole('button', { name: 'What is my current progress?' }));
+
+		await waitFor(() => {
+			expect(screen.getByText('Amara, you have finished 1 of 5 modules.')).toBeTruthy();
+		});
+
+		expect(screen.getByLabelText('Suggested questions').className).toContain('gracieChat__suggestions--compact');
 	});
 
 	it('keeps remaining suggested questions visible after one is picked (#69)', async () => {
