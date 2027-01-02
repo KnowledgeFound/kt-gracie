@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -14,6 +15,7 @@ import {
 	ShieldCheck,
 } from 'lucide-react';
 import { useUser } from '@/features/auth';
+import { useGracieAI } from '@/features/gracie-ai';
 
 // ─── Nav items ────────────────────────────────────────────────────────────────
 
@@ -52,6 +54,11 @@ interface DrawerMenuProps {
 export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 	const navigate = useNavigate();
 	const { user, logout } = useUser();
+	const { closeChat } = useGracieAI();
+
+	useEffect(() => {
+		if (open) closeChat();
+	}, [open, closeChat]);
 
 	const accuracy = 10; // Consult Leo about this
 

@@ -42,6 +42,7 @@ export default function GracieChat({ open, onClose }: Props) {
 	const facts = useLearnerFacts();
 	const [turns, setTurns] = useState<ChatTurn[]>([]);
 	const [draft, setDraft] = useState('');
+	const [pendingAsk, setPendingAsk] = useState<string | null>(null);
 	const [streaming, setStreaming] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
@@ -54,7 +55,7 @@ export default function GracieChat({ open, onClose }: Props) {
 	// Keep the newest turn in view as it streams in.
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-	}, [turns, streaming]);
+	}, [turns, pendingAsk, streaming]);
 
 	// Closing the chat silences her mid-sentence rather than reading on.
 	useEffect(() => {
@@ -76,6 +77,7 @@ export default function GracieChat({ open, onClose }: Props) {
 			if (!trimmed || busy) return;
 			setDraft('');
 			setBusy(true);
+			setPendingAsk(trimmed);
 			setStreaming('');
 			try {
 				const reply = await ask(trimmed, facts, (soFar) => setStreaming(soFar));
@@ -83,7 +85,11 @@ export default function GracieChat({ open, onClose }: Props) {
 				// Same voice and switch as her guide lines, so "Read lines aloud"
 				// means every line she says, not only the scripted ones.
 				if (guide.audio && speechSupported) {
-					speak(reply.text, { voiceURI: guide.voiceURI, pace: guide.pace, volume: guide.volume });
+					try {
+						speak(reply.text, { voiceURI: guide.voiceURI, pace: guide.pace, volume: guide.volume });
+					} catch {
+						// Ignore browser speech synthesis failures so the reply stays intact.
+					}
 				}
 			} catch (err) {
 				setTurns((prev) => [
@@ -100,6 +106,7 @@ export default function GracieChat({ open, onClose }: Props) {
 					},
 				]);
 			} finally {
+				setPendingAsk(null);
 				setStreaming(null);
 				setBusy(false);
 			}
@@ -176,6 +183,7 @@ export default function GracieChat({ open, onClose }: Props) {
 
 				{streaming !== null && (
 					<div className="gracieChat__turn">
+						{pendingAsk && <p className="gracieChat__ask">{pendingAsk}</p>}
 						<div className="gracieChat__reply gracieChat__reply--live">
 							<p>{streaming || 'Thinking…'}</p>
 						</div>

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useSettings } from '@/features/settings';
 import { askGracie } from './ask';
+import { classify } from './classify';
 import { MODEL, engineLoaded, engineSupported, loadEngine, unloadEngine } from './engine';
 import type { DownloadProgress, EngineStatus, GracieMode, GracieReply, LearnerFacts } from './types';
 
@@ -31,6 +32,12 @@ interface GracieAIContextValue {
 	setupOpen: boolean;
 	openSetup: () => void;
 	closeSetup: () => void;
+	/** Whether the Ask Gracie chat drawer is open. Shared so the setup dialog
+	 *  and navigation guards can open or close it cleanly. */
+	chatOpen: boolean;
+	openChat: () => void;
+	closeChat: () => void;
+	toggleChat: () => void;
 	/** Answer one turn. Falls back to scripted copy whenever the model is not up. */
 	ask: (
 		question: string,
@@ -58,15 +65,22 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 	const [download, setDownload] = useState<DownloadProgress | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [setupOpen, setSetupOpen] = useState(false);
-	// Guards against a second enable() while one is already in flight.
+	const [chatOpen, setChatOpen] = useState(false);
+	const openChat = useCallback(() => setChatOpen(true), []);
+	const closeChat = useCallback(() => setChatOpen(false), []);
+	const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
+	// Guards against a second enable() while one is already in flight and keeps
+	// enable() identity stable across status updates so effects do not re-fire.
 	const enabling = useRef(false);
+	const statusRef = useRef(status);
+	statusRef.current = status;
 
 	const enable = useCallback(async () => {
 		if (!engineSupported()) {
 			setStatus('unsupported');
 			return;
 		}
-		if (enabling.current || status === 'ready') return;
+		if (enabling.current || engineLoaded() || statusRef.current === 'ready') return;
 		enabling.current = true;
 		setError(null);
 		setStatus('downloading');
@@ -85,7 +99,7 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 		} finally {
 			enabling.current = false;
 		}
-	}, [status]);
+	}, []);
 
 	const disable = useCallback(async () => {
 		await unloadEngine();
@@ -93,31 +107,36 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 		setStatus(engineSupported() ? 'idle' : 'unsupported');
 	}, []);
 
-	// Follow the setting: switching to Robot frees the memory. Switching to
-	// Intelligence explains itself first rather than silently pulling ~229MB —
-	// unless the learner has asked for it to be ready up front.
+	// Follow the setting: switching to Robot frees the memory. Preload loads
+	// silently in the background when opted in. Never auto-open the setup modal
+	// here — AiPanel opens it explicitly when toggling to Intelligence mode, so
+	// dismissing the dialog or navigating/reloading will not make it pop back up.
 	useEffect(() => {
 		if (mode === 'robot') {
 			setSetupOpen(false);
 			void disable();
 			return;
 		}
-		if (settings.ai.preload) {
+		if (settings.ai.preload && !engineLoaded()) {
 			void enable();
-			return;
 		}
-		if (!engineLoaded() && engineSupported()) setSetupOpen(true);
 	}, [mode, settings.ai.preload, enable, disable]);
 
 	const ask = useCallback(
 		async (question: string, facts: LearnerFacts, onToken?: (soFar: string) => void) => {
+			// Guard and template routes never consult the model — answer immediately
+			// instead of blocking on a ~229MB download/load.
+			const route = classify(question, facts);
+			const needsModel = route.mode === 'blended' || route.mode === 'text';
+
 			// Settings promises the model is "fetched the first time you ask her
-			// something", so honour that here rather than quietly answering from
-			// scripted copy. Failures fall through — askGracie degrades on its own.
-			if (mode === 'intelligence' && !engineLoaded() && engineSupported()) {
+			// something", so honour that here for model turns rather than quietly
+			// answering from scripted copy. Failures fall through — askGracie degrades on its own.
+			if (needsModel && mode === 'intelligence' && !engineLoaded() && engineSupported()) {
+				onToken?.('Loading Gracie’s brain on this device…');
 				await enable().catch(() => {});
 			}
-			const generating = mode === 'intelligence' && engineLoaded();
+			const generating = needsModel && mode === 'intelligence' && engineLoaded();
 			if (generating) setStatus('generating');
 			try {
 				return await askGracie(question, facts, { mode, onToken });
@@ -139,11 +158,15 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			setupOpen,
 			openSetup: () => setSetupOpen(true),
 			closeSetup: () => setSetupOpen(false),
+			chatOpen,
+			openChat,
+			closeChat,
+			toggleChat,
 			enable,
 			disable,
 			ask,
 		}),
-		[mode, status, download, error, setupOpen, enable, disable, ask],
+		[mode, status, download, error, setupOpen, chatOpen, openChat, closeChat, toggleChat, enable, disable, ask],
 	);
 
 	return <GracieAIContext.Provider value={value}>{children}</GracieAIContext.Provider>;

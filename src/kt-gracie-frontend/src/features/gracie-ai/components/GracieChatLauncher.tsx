@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
+import { useGracieAI } from '../context';
 import GracieChat from './GracieChat';
 
 /**
@@ -7,21 +9,30 @@ import GracieChat from './GracieChat';
  * survives whatever the Pixi scene is doing underneath.
  */
 export default function GracieChatLauncher() {
-	const [open, setOpen] = useState(false);
+	const { chatOpen, toggleChat, closeChat } = useGracieAI();
+	const { pathname } = useLocation();
+	const prevPath = useRef(pathname);
+
+	useEffect(() => {
+		if (prevPath.current !== pathname) {
+			prevPath.current = pathname;
+			closeChat();
+		}
+	}, [pathname, closeChat]);
 
 	return (
 		<>
 			<button
 				type="button"
 				className="gracieLauncher"
-				onClick={() => setOpen((v) => !v)}
-				aria-expanded={open}
-				aria-label={open ? 'Close Ask Gracie' : 'Ask Gracie'}
+				onClick={toggleChat}
+				aria-expanded={chatOpen}
+				aria-label={chatOpen ? 'Close Ask Gracie' : 'Ask Gracie'}
 				title="Ask Gracie"
 			>
 				<MessageCircle className="size-5" aria-hidden="true" />
 			</button>
-			<GracieChat open={open} onClose={() => setOpen(false)} />
+			<GracieChat open={chatOpen} onClose={closeChat} />
 		</>
 	);
 }
