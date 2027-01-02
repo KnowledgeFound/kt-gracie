@@ -70,7 +70,7 @@ export default function AiPanel() {
 
 				<SettingRow
 					title="Load when the city opens"
-					description="Otherwise the model is fetched the first time you ask her something."
+					description="Otherwise tap Load in the chat or above when you are ready to download it."
 				>
 					<Toggle
 						checked={ai.preload}

@@ -11,6 +11,7 @@ import {
 import { useSettings } from '@/features/settings';
 import { askGracie } from './ask';
 import { classify } from './classify';
+import { lookupCourseKnowledgeWithScore } from './courseKnowledge';
 import {
 	MODEL,
 	engineLoaded,
@@ -84,6 +85,8 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 	const enabling = useRef(false);
 	const statusRef = useRef(status);
 	statusRef.current = status;
+	const modeRef = useRef(mode);
+	modeRef.current = mode;
 
 	const enable = useCallback(async () => {
 		if (!engineSupported()) {
@@ -103,6 +106,13 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 			});
 			setDownload(null);
 			setCached(true);
+			// If the learner switched back to Robot mode while the download was
+			// in flight, release the weights immediately instead of staying loaded.
+			if (modeRef.current === 'robot') {
+				await unloadEngine();
+				setStatus(engineSupported() ? 'idle' : 'unsupported');
+				return;
+			}
 			setStatus('ready');
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
@@ -134,10 +144,12 @@ export function GracieAIProvider({ children }: { children: ReactNode }) {
 
 	const ask = useCallback(
 		async (question: string, facts: LearnerFacts, onToken?: (soFar: string) => void) => {
-			// Guard and template routes never consult the model — answer immediately
-			// instead of blocking on a ~229MB download/load.
+			// Guard, template, and direct high-confidence course lookups never
+			// consult the model — answer immediately instead of blocking on load.
 			const route = classify(question, facts);
-			const needsModel = route.mode === 'blended' || route.mode === 'text';
+			const instantCourse =
+				route.mode === 'text' && (lookupCourseKnowledgeWithScore(question)?.score ?? 0) >= 8;
+			const needsModel = (route.mode === 'blended' || route.mode === 'text') && !instantCourse;
 
 			// Only block on loading inside ask() when the weights are already cached
 			// on disk (or a user-approved load is already in flight). Never start an

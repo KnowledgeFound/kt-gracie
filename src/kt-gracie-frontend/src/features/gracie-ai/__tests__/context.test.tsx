@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GracieAIProvider, useGracieAI } from '../context';
-import { loadEngine, type LoadProgress } from '../engine';
+import { loadEngine, unloadEngine, type LoadProgress } from '../engine';
 import type { LearnerFacts } from '../types';
 
 const mockState = {
@@ -78,6 +78,16 @@ function Harness() {
 			>
 				Ask progress
 			</button>
+			<button
+				type="button"
+				onClick={async () => {
+					const reply = await ask('What is petty corruption?', sampleFacts);
+					const el = document.getElementById('reply-out');
+					if (el) el.textContent = reply.text;
+				}}
+			>
+				Ask petty
+			</button>
 			<span id="reply-out" data-testid="reply-out" />
 		</div>
 	);
@@ -86,6 +96,7 @@ function Harness() {
 describe('GracieAIProvider', () => {
 	beforeEach(() => {
 		vi.mocked(loadEngine).mockClear();
+		vi.mocked(unloadEngine).mockClear();
 		mockState.brain = 'intelligence';
 		mockState.preload = false;
 		mockState.loaded = false;
@@ -161,5 +172,49 @@ describe('GracieAIProvider', () => {
 			expect(screen.getByTestId('status').textContent).toBe('ready');
 		});
 		expect(screen.getByTestId('setup-open').textContent).toBe('false');
+	});
+
+	it('answers direct high-confidence course questions immediately even while cached model warmup is in flight', async () => {
+		mockState.cached = true;
+		render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		// Warmup started in background, still downloading (resolveLoad not called yet).
+		expect(loadEngine).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole('button', { name: 'Ask petty' }));
+
+		await waitFor(() => {
+			expect(screen.getByTestId('reply-out').textContent).toMatch(/everyday abuse of entrusted power/i);
+		});
+	});
+
+	it('unloads the model immediately if the learner switches to Robot mode mid-download', async () => {
+		const { rerender } = render(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Start download' }));
+		expect(screen.getByTestId('status').textContent).toBe('downloading');
+
+		// Switch back to Robot mode while loadEngine is still in flight.
+		mockState.brain = 'robot';
+		rerender(
+			<GracieAIProvider>
+				<Harness />
+			</GracieAIProvider>,
+		);
+
+		act(() => {
+			resolveLoad?.();
+		});
+		await waitFor(() => {
+			expect(screen.getByTestId('status').textContent).toBe('idle');
+		});
+		expect(unloadEngine).toHaveBeenCalled();
 	});
 });

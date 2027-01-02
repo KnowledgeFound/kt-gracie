@@ -178,7 +178,7 @@ export const COURSE_ENTRIES: readonly CourseEntry[] = [
 		],
 		keywords: ['shell', 'laundering', 'beneficial', 'pep', 'peps'],
 		answer:
-			'Anonymous shell companies Have often been misused to disguise the true beneficial owners of stolen public funds and launder illicit proceeds across borders. Article 52 of UNCAC requires financial institutions to verify beneficial owners and apply enhanced scrutiny to accounts linked to prominent public officials.',
+			'Anonymous shell companies have often been misused to disguise the true beneficial owners of stolen public funds and launder illicit proceeds across borders. Article 52 of UNCAC requires financial institutions to verify beneficial owners and apply enhanced scrutiny to accounts linked to prominent public officials.',
 	},
 	{
 		id: 'procurement-and-audit-red-flags',
@@ -333,13 +333,14 @@ export const COURSE_ENTRIES: readonly CourseEntry[] = [
 		phrases: [
 			'youthled',
 			'youth engagement',
-			'young people',
+			'young people do to fight corruption',
+			'young people lead',
 			'collective action',
 			'power-influence grid',
 			'10-step',
 			'quantitative and qualitative',
 		],
-		keywords: ['youth', 'youthled', 'young', 'collective', 'stakeholders'],
+		keywords: ['youth', 'youthled', 'collective', 'stakeholders'],
 		answer:
 			'The YouthLED module equips young people to lead integrity initiatives using a 10-step roadmap, stakeholder tools like the Power-Influence Grid, and collective action — which raises the cost of retaliation and builds durable community accountability.',
 	},
@@ -423,10 +424,9 @@ export function lookupCourseKnowledge(ask: string): CourseEntry | null {
 
 /** Formats a verified course entry in Gracie's direct learner voice. */
 export function formatCourseReply(entry: CourseEntry, facts: LearnerFacts): string {
-	const cleaned = entry.answer.replace(/\bHave\b/, 'have');
 	const suffix =
 		entry.module === 'Integrity City' ? '' : ` You can explore this further in the ${entry.module} module.`;
-	return `${facts.name}, ${cleaned[0].toLowerCase()}${cleaned.slice(1)}${suffix}`;
+	return `${facts.name}, ${entry.answer[0].toLowerCase()}${entry.answer.slice(1)}${suffix}`;
 }
 
 /** Checks whether a small-model reply contradicts a known course truth or global safety invariant. */

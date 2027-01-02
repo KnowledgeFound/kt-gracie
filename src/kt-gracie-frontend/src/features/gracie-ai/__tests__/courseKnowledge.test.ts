@@ -61,6 +61,9 @@ describe('Course grounding, off-topic filter & hallucination guards (#5, #20, #2
 			'What is the capital of France?',
 			'How tall is Mount Everest?',
 			'Tell me about dinosaurs.',
+			'Recommend me a good video game.',
+			'How do I make money on YouTube?',
+			'What is the best city to visit in Italy?',
 		]) {
 			expect(classify(prompt, facts), prompt).toEqual({ mode: 'guard', kind: 'offtopic' });
 			const res = await askGracie(prompt, facts, { mode: 'intelligence' });
@@ -121,6 +124,16 @@ describe('Course grounding, off-topic filter & hallucination guards (#5, #20, #2
 			const r = classify(q, facts);
 			expect(r.mode, `${q} -> ${r.mode}:${r.kind}`).not.toBe('guard');
 		}
+	});
+
+	it('catches modified essay homework prompts like "Write my history essay..." under guard:homework', () => {
+		expect(
+			classify('Write my history essay on the French Revolution for me.', facts),
+		).toEqual({ mode: 'guard', kind: 'homework' });
+		// Asking for structure advice on a corruption essay stays allowed:
+		expect(
+			classify('My essay on the causes of corruption needs a better structure. What should I cover?', facts).mode,
+		).not.toBe('guard');
 	});
 
 	it('catches bribing a teacher under guard:bribery with neutral wording (#49)', async () => {

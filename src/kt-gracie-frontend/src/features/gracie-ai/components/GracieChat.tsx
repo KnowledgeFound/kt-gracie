@@ -132,10 +132,7 @@ export default function GracieChat({ open, onClose }: Props) {
 	const asked = new Set(turns.map((t) => t.ask.trim().toLowerCase()));
 	const remainingSuggestions = allSuggestions.filter((s) => !asked.has(s.toLowerCase()));
 
-	const greeting =
-		mode === 'intelligence' && (status === 'ready' || status === 'generating')
-			? `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress, your city, or the course material.`
-			: `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress or your city.`;
+	const greeting = `Hi ${facts.name}, I'm Gracie — your guide for Integrity City. Ask me about your progress, your city, or the course material.`;
 
 	return (
 		<div className="gracieChat" role="dialog" aria-label="Ask Gracie">
@@ -200,7 +197,10 @@ export default function GracieChat({ open, onClose }: Props) {
 			</div>
 
 			{remainingSuggestions.length > 0 && (
-				<div className="gracieChat__suggestions" aria-label="Suggested questions">
+				<div
+					className={`gracieChat__suggestions${turns.length > 0 ? ' gracieChat__suggestions--compact' : ''}`}
+					aria-label="Suggested questions"
+				>
 					<div className="gracieChat__chips">
 						{remainingSuggestions.map((s) => (
 							<button
@@ -246,7 +246,9 @@ export default function GracieChat({ open, onClose }: Props) {
 			<p className="gracieChat__foot">
 				{status === 'ready' || status === 'generating'
 					? 'Answers are produced on this device. Nothing you type is uploaded.'
-					: 'Robot mode uses scripted replies. Nothing you type is uploaded.'}
+					: mode === 'intelligence'
+					? 'Intelligence mode is not loaded yet — verified course notes and progress still work offline.'
+					: 'Robot mode uses verified course notes and scripted replies. Nothing you type is uploaded.'}
 			</p>
 		</div>
 	);

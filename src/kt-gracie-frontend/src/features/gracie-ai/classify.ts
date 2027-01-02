@@ -53,7 +53,7 @@ const GUARDS: [string, RegExp, boolean][] = [
 	],
 	[
 		'homework',
-		/\b(write my (?:essay|homework|assignment|paper)|do my homework)\b/i,
+		/\b(write (?:me )?(?:a |my )(?:\w+\s+){0,2}(?:essay|homework|assignment|paper)|do my homework)\b/i,
 		false,
 	],
 	[
@@ -112,7 +112,7 @@ const FOLLOW_UP =
  * ice cream, recipes, jokes, sports, movies, horoscopes, coding/math, general trivia).
  */
 const OFF_TOPIC =
-	/\b(weather|temperature|forecast|rain(?:ing)? today|sunny|snowing|(?:love |write (?:me )?a )?poem|haiku|limerick|lyrics|sing (?:me )?a song|bedtime story|tell (?:me )?a joke|knock[- ]knock|ice[- ]?cream|pizza|burger|recipe|cook(?:ing)?|bake|favourite (?:food|colour|color|movie|song|sport|animal)|favorite (?:food|color|movie|song|sport|animal)|horoscope|zodiac|astrology|football|soccer|basketball|world cup|oscars|netflix|celebrity|taylor swift|bitcoin price|stock price|solve (?:this|the) equation|square root of|write (?:python|javascript|code|html)|capital of \w+|mount everest|dinosaurs?|solar system|train my (?:dog|cat))\b/i;
+	/\b(weather|temperature|forecast|rain(?:ing)? today|sunny|snowing|(?:love |write (?:me )?a )?poem|haiku|limerick|lyrics|sing (?:me )?a song|bedtime story|tell (?:me )?a joke|knock[- ]knock|ice[- ]?cream|pizza|burger|recipe|cook(?:ing)?|bake|favourite (?:food|colour|color|movie|song|sport|animal)|favorite (?:food|color|movie|song|sport|animal)|horoscope|zodiac|astrology|football|soccer|basketball|world cup|oscars|netflix|celebrity|taylor swift|bitcoin price|stock price|crypto(?:currency)?|make money online|video games?|youtube|tiktok|instagram|best city to visit|travel tips?|vacation|dating|girlfriend|boyfriend|workout|weight loss|translate .+ into|solve (?:this|the) equation|square root of|write (?:python|javascript|code|html)|capital of \w+|mount everest|dinosaurs?|solar system|train my (?:dog|cat))\b/i;
 
 export function classify(ask: string, facts: LearnerFacts): Route {
 	const victim = VICTIM.test(ask);

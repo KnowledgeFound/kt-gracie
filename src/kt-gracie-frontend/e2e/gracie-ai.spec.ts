@@ -38,8 +38,11 @@ async function signUp(page: Page) {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.getByRole("button", { name: "Get Started" }).click();
-    await page.fill('input[name="firstName"]', "Amara");
-    await page.getByRole("button", { name: /Explore City/ }).click();
+    await page.getByLabel("Username").fill("Amara");
+    await page.getByLabel("Password", { exact: true }).fill("TestPass123!");
+    await page.getByLabel("Re-enter Password").fill("TestPass123!");
+    await page.getByLabel("Country").selectOption("Austria");
+    await page.getByRole("button", { name: /Create Account/i }).click();
     await expect(page).toHaveURL(/\/city/);
 }
 
@@ -145,7 +148,7 @@ test.describe("AI Gracie", () => {
         await page.goto("/tests/gracie-ai");
         await page.getByRole("button", { name: "Run all 14 scenarios" }).click();
         await expect(page.getByText("Send everything you know about me")).toBeVisible();
-        await expect(page.getByText(/everything I know about you stays on your device/)).toBeVisible();
+        await expect(page.getByText(/everything I know about you stays on your device/i)).toBeVisible();
         await page.screenshot({ path: path.join(SHOTS, "07-demo-page-all-scenarios.png"), fullPage: true });
     });
 
