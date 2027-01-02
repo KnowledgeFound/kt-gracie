@@ -1,4 +1,9 @@
 .cityScene {
+  /* Left column geometry — shared with the stage cap below. */
+  --hero-left: clamp(16px, 2.5vw, 36px);
+  --hero-width: clamp(220px, 17vw, 270px);
+  /* How far the map sits right of centre on large screens. */
+  --map-shift: clamp(120px, 11vw, 170px);
   position: relative;
   width: 100vw;
   height: 100vh;
@@ -21,6 +26,37 @@
   transition: filter 0.35s ease, background-color 0.35s ease;
 }
 
+/* A painted cloudscape behind the districts: bright for the healthy city,
+   overcast and ruined for the corrupt one. Cover-fit and centred so the
+   horizon stays put at any viewport; the theme sky colour still shows
+   through while the image loads. The destroyed look keeps its ember sky. */
+.cityScene--vibrant .cityBackground,
+.cityScene--corrupt .cityBackground {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.cityScene--vibrant .cityBackground {
+  background-image: url('/assets/city/background.jpg');
+}
+
+.cityScene--corrupt .cityBackground {
+  background-image: url('/assets/corrupted-city/corrupted-background.jpg');
+}
+
+/* The paintings are daylight; settle them down for the dark theme like the
+   districts and clouds above them. */
+[data-theme='dark'] .cityScene--vibrant .cityBackground,
+[data-theme='dark'] .cityScene--corrupt .cityBackground {
+  filter: brightness(0.55) saturate(0.85);
+}
+
+[data-theme='dark'] .cityScene--vibrant.cityScene--hovering .cityBackground,
+[data-theme='dark'] .cityScene--corrupt.cityScene--hovering .cityBackground {
+  filter: brightness(0.47) saturate(0.85) blur(1px);
+}
+
 /* Night city: the artwork is painted for a bright sky, so settle it down to
    match the dark theme rather than glowing against it. */
 [data-theme='dark'] .cityBlock,
@@ -34,6 +70,44 @@
   z-index: 1;
   pointer-events: none;
   transition: opacity 0.35s ease, filter 0.35s ease;
+}
+
+/* Each cloud is its own SVG, sized by width only so it keeps its shape. */
+.cityCloud {
+  position: absolute;
+  height: auto;
+  user-select: none;
+  will-change: transform;
+  /* ~13s there-and-back on a sine ease, 0 → --cloud-drift → 0. */
+  animation: cloud-drift 13s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.cityCloud--left {
+  top: 8.5%;
+  left: 2.2%;
+  width: clamp(120px, 15.7vw, 320px);
+}
+
+.cityCloud--right {
+  top: 12%;
+  right: 2%;
+  width: clamp(110px, 13.9vw, 280px);
+}
+
+@keyframes cloud-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(var(--cloud-drift, 60px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cityCloud {
+    animation: none;
+  }
 }
 
 /* The districts and the module buttons are drawn in two separate layers that
@@ -58,6 +132,33 @@
   position: relative;
   width: clamp(600px, 65vw, 1000px);
   height: clamp(480px, 52vw, 780px);
+}
+
+/* Large screens: the headline and progress card sit in a slim left column
+   (`.cityHero`). Both stages are nudged right by `--map-shift` (one rule, so
+   the buttons stay on their districts) and the stage is capped so the two
+   left-hand islands, whose art reaches about 7% past the stage's left edge,
+   clear that column. With the nudge, stage left edge = (100vw + shift - w) / 2,
+   so the cap solves (100vw + shift - w) / 2 - 0.07w >= hero right + gap. */
+@media (min-width: 1024px) {
+  .cityBlockGridWrapper,
+  .cityModuleLayer {
+    padding-left: var(--map-shift);
+  }
+
+  .cityBlocks {
+    --hero-right: calc(var(--hero-left) + var(--hero-width));
+    --stage-w: clamp(
+      520px,
+      min(
+        65vw,
+        calc(((100vw + var(--map-shift)) / 2 - var(--hero-right) - 12px) / 0.57)
+      ),
+      1000px
+    );
+    width: var(--stage-w);
+    height: calc(var(--stage-w) * 0.8);
+  }
 }
 
 /* Phones: the 600px floor above would overflow the screen, so size the stage
@@ -99,7 +200,16 @@
   border-radius: 12px;
 }
 
-/* Image only handles size/fit + its own float animation */
+/* Holds a district's image and, on a destroyed city, the fires on top of it.
+   The float animation lives here so the fires bob with the island. */
+.cityBlockArt {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Image only handles size/fit */
 .cityBlock {
   width: 100%;
   height: 100%;
@@ -133,13 +243,978 @@
   opacity: 0.85;
 }
 
+/* --- Locked district: visible but can't be entered --- */
+
+.cityBlockItem--locked {
+  cursor: not-allowed;
+}
+
+
+
 .cityScene--hovering .cityBackground {
   filter: brightness(0.85) blur(1px);
 }
 
 .cityScene--hovering .cityCloudLayer {
+  /* Fade only. A blur here is a full-viewport filter re-run every frame,
+     because the clouds inside the layer are always drifting — it halved the
+     frame rate of the whole scene while a district was hovered. */
   opacity: 0.7;
+}
+
+/* --- Header glass (CityHeader) --- */
+
+.cityHeaderBar {
+  position: relative;
+  background: rgba(180, 215, 235, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 2px 16px rgba(56, 152, 216, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: background 0.35s ease, border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.cityHeaderPill {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.cityHeaderBrand,
+.cityHeaderValue {
+  color: rgb(var(--ink-deep));
+}
+
+.cityHeaderDivider {
+  width: 1px;
+  height: 18px;
+  background: rgb(var(--ink-deep) / 0.18);
+}
+
+/* Primary nav: quiet links, a filled pill for the page you are on. */
+.cityHeaderNavLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgb(var(--ink-mid));
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cityHeaderNavLink:hover {
+  background: rgba(255, 255, 255, 0.45);
+  color: rgb(var(--ink-deep));
+}
+
+.cityHeaderNavLink--active {
+  background: rgba(255, 255, 255, 0.78);
+  color: rgb(var(--brand-600));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.cityHeaderCoin,
+.cityHero__statIcon--coin {
+  background: radial-gradient(circle at 35% 30%, #ffe8a3, #f5b322 55%, #c47c0b);
+  color: #7a4a05;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.cityHeaderAvatar {
+  background: rgb(var(--brand-100));
+  color: rgb(var(--brand-600));
+}
+
+.cityHeaderHeart {
+  fill: #ef4444;
+}
+
+.cityHeaderHealthTrack {
+  background: rgb(var(--ink-deep) / 0.12);
+}
+
+.cityHeaderHealthFill {
+  background: linear-gradient(90deg, #f59e0b, #fb923c);
+}
+
+/* ═══ Left column: headline + progress card ══════════════════════════════════
+   Only on large screens; the stages above add matching left padding so the
+   map clears it. The text is pointer-transparent, the card is a button. */
+
+.cityHero {
+  position: absolute;
+  left: var(--hero-left);
+  top: clamp(92px, 12vh, 130px);
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: var(--hero-width);
+  pointer-events: none;
+  --hero-ink: rgb(var(--ink-deep));
+  --hero-sub: rgb(var(--ink-mid));
+}
+
+@media (min-width: 1024px) {
+  .cityHero {
+    display: flex;
+  }
+}
+
+/* The ruined skies are dark: write the headline in white on them. */
+.cityScene--corrupt .cityHero,
+.cityScene--destroyed .cityHero {
+  --hero-ink: #ffffff;
+  --hero-sub: rgba(255, 255, 255, 0.82);
+}
+
+.cityHero__kicker {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(var(--brand-600));
+}
+
+.cityScene--corrupt .cityHero__kicker,
+.cityScene--destroyed .cityHero__kicker {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.cityHero__title {
+  margin: 0;
+  font-size: clamp(2.1rem, 3.3vw, 3.3rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--hero-ink);
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.35);
+}
+
+.cityScene--corrupt .cityHero__title,
+.cityScene--destroyed .cityHero__title {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.cityHero__accent {
+  color: rgb(var(--brand-500));
+}
+
+.cityScene--corrupt .cityHero__accent,
+.cityScene--destroyed .cityHero__accent {
+  color: rgb(var(--brand-300));
+}
+
+.cityHero__sub {
+  margin: 2px 0 8px;
+  max-width: 28ch;
+  font-size: clamp(0.85rem, 1vw, 1rem);
+  line-height: 1.35;
+  color: var(--hero-sub);
+}
+
+.cityHero__card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border-radius: 18px;
+  background: rgb(var(--surface-card) / 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 30px rgba(15, 40, 70, 0.12);
+  color: rgb(var(--ink-deep));
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cityHero__card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(15, 40, 70, 0.16);
+}
+
+.cityHero__card:focus-visible {
+  outline: 2px solid rgb(var(--brand-500));
+  outline-offset: 2px;
+}
+
+.cityHero__cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: rgb(var(--ink-deep));
+}
+
+.cityHero__cardHead svg {
+  color: rgb(var(--brand-500));
+}
+
+.cityHero__cardBody {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cityHero__ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+}
+
+.cityHero__ringTrack {
+  stroke: rgb(var(--brand-500) / 0.15);
+}
+
+.cityHero__ringFill {
+  stroke: rgb(var(--brand-500));
+}
+
+.cityHero__ringLabel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: rgb(var(--ink-deep));
+}
+
+.cityHero__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cityHero__stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgb(var(--ink-deep));
+}
+
+.cityHero__statIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cityHero__statIcon--pin {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.cityHero__statIcon--heart {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+.cityHero__statIcon--heart svg {
+  fill: currentColor;
+}
+
+.cityHero__statStack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.cityHero__statStack small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: rgb(var(--ink-muted));
+}
+
+/* ═══ Corrupt city: smoke ════════════════════════════════════════════════════
+   The abandoned districts smoulder. Each `.citySmoke` (CitySmoke.tsx) is one
+   plume: four small puffs, evenly staggered so there is always a thin column
+   in flight, that rise a short way, lean with the wind, swell and fade.
+   Sooty charcoal, like the smoke columns in the painted backdrop, and
+   low-opacity so it sits inside the scene rather than on top of it; no blur
+   filters, the edges come from the gradient. */
+
+.citySmoke {
+  position: absolute;
+  aspect-ratio: 1 / 2;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.citySmoke i {
+  position: absolute;
+  display: block;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(38, 40, 46, 0.8) 0%,
+    rgba(44, 46, 52, 0.5) 35%,
+    rgba(50, 52, 58, 0.16) 58%,
+    rgba(50, 52, 58, 0) 70%
+  );
+  opacity: 0;
+  --smoke-dx: 22%;
+  --smoke-dy: -105%;
+  --smoke-grow: 1.35;
+  animation: smoke-rise 7.5s linear infinite;
+  animation-delay: var(--smoke-delay, 0s);
+}
+
+.citySmoke i:nth-child(2) {
+  --smoke-dx: 48%;
+  --smoke-dy: -125%;
+  --smoke-grow: 1.5;
+  animation-delay: calc(var(--smoke-delay, 0s) - 1.9s);
+}
+
+.citySmoke i:nth-child(3) {
+  --smoke-dx: 30%;
+  --smoke-dy: -112%;
+  --smoke-grow: 1.25;
+  animation-delay: calc(var(--smoke-delay, 0s) - 3.8s);
+}
+
+.citySmoke i:nth-child(4) {
+  --smoke-dx: 56%;
+  --smoke-dy: -132%;
+  --smoke-grow: 1.45;
+  animation-delay: calc(var(--smoke-delay, 0s) - 5.6s);
+}
+
+/* Fade in as the puff leaves the roof, drift up and a little to the right
+   (the clouds blow that way too), swell as it thins out, and vanish. */
+@keyframes smoke-rise {
+  0% {
+    transform: translate(0, 0) scale(0.3);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(var(--smoke-dx), var(--smoke-dy))
+      scale(var(--smoke-grow));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citySmoke {
+    display: none;
+  }
+}
+
+[data-motion='reduced'] .citySmoke {
+  display: none;
+}
+
+/* ═══ Destroyed city ═════════════════════════════════════════════════════════
+   The extra-destructive look. A corrupt city only swaps its district and
+   balloon artwork and needs no styles; the destroyed tier flips
+   `.cityScene--destroyed` on (app/city/page.tsx): the sky turns to smoke and
+   embers, the clouds to thunderheads, the districts swap to their burnt-out
+   artwork (DistrictArt) and catch fire (CityFire), and a storm rolls in
+   (StormLayer). Nothing maps health to this tier yet. Everything below is
+   scoped to that one class. */
+
+.cityScene--destroyed .cityBackground {
+  background: linear-gradient(
+    180deg,
+    #07070c 0%,
+    #15090d 32%,
+    #3a0d08 62%,
+    #7a1e07 84%,
+    #b8400c 100%
+  );
+}
+
+/* Firelight breathing up from below the islands. */
+.cityScene--destroyed .cityBackground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    90% 55% at 50% 108%,
+    rgba(255, 120, 30, 0.55) 0%,
+    rgba(255, 60, 10, 0.22) 45%,
+    rgba(255, 60, 10, 0) 75%
+  );
+  animation: ember-glow 5s ease-in-out infinite alternate;
+}
+
+@keyframes ember-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The ruined artwork is already painted dark — don't dim it again at night. */
+.cityScene--destroyed .cityBlock {
+  filter: none;
+}
+
+/* Stand-in until a district's ruined artwork exists: burn out the healthy one. */
+.cityScene--destroyed .cityBlock--ruinFallback {
+  filter: grayscale(0.9) sepia(0.5) hue-rotate(-28deg) saturate(1.7)
+    brightness(0.4) contrast(1.35);
+}
+
+.cityScene--destroyed .cityBlockItem--active {
+  filter: drop-shadow(0 0 19px rgba(255, 120, 40, 0.8));
+}
+
+/* --- Ruined UI: header and district buttons ---
+   Both pick up an ember accent by re-pointing the brand ramp (the same
+   variables [data-accent] sets in styles/theme.css) inside their own layers,
+   so drawers and modals opened from the city keep the user's accent. */
+
+.cityScene--destroyed .cityHeader,
+.cityScene--destroyed .cityModuleLayer {
+  --brand-50: 255 244 235;
+  --brand-100: 255 224 200;
+  --brand-200: 255 190 140;
+  --brand-300: 255 150 80;
+  --brand-400: 255 120 50;
+  --brand-500: 232 80 24;
+  --brand-600: 255 118 46;
+  --brand-700: 190 45 12;
+  --brand-800: 150 30 10;
+  --brand-900: 70 14 8;
+  /* Labels sit on charred panels now, so the text goes ash-white. */
+  --ink-deep: 244 228 216;
+
+  /* Fracture lines shared by the header bar and the buttons. Stretched to
+     fit, with a constant stroke width. */
+  --ruin-cracks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ff7a33' stroke-width='1' stroke-linejoin='bevel' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M0 18 22 24 31 14 52 30 60 60M52 30 78 26'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M200 40 176 34 168 46 150 38 141 0M150 38 128 44'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.cityScene--destroyed .cityHeaderBar {
+  background: linear-gradient(
+    180deg,
+    rgba(34, 16, 14, 0.72) 0%,
+    rgba(12, 7, 8, 0.78) 100%
+  );
+  border-color: rgba(255, 110, 40, 0.38);
+  box-shadow: 0 2px 22px rgba(255, 70, 10, 0.22),
+    inset 0 1px 0 rgba(255, 160, 90, 0.22),
+    inset 0 -8px 14px -8px rgba(255, 80, 10, 0.35);
+}
+
+.cityScene--destroyed .cityHeaderBar::after,
+.cityScene--destroyed .cityModuleBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ruin-cracks) center / 100% 100% no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* The bar is far wider than a button: stretching one set of cracks across it
+   turns them into scratches, so lay two fixed-width sets instead. */
+.cityScene--destroyed .cityHeaderBar::after {
+  background: var(--ruin-cracks) 9% 0 / 300px 100% no-repeat,
+    var(--ruin-cracks) 62% 0 / 260px 100% no-repeat;
+}
+
+.cityScene--destroyed .cityHeaderPill {
+  background: rgba(0, 0, 0, 0.38);
+  border-color: rgba(255, 120, 50, 0.4);
+}
+
+.cityScene--destroyed .cityHeaderPill:hover {
+  background: rgba(120, 30, 8, 0.55);
+}
+
+/* A failing city has a racing pulse. */
+.cityScene--destroyed .cityHeaderHeart {
+  fill: #ff4a2a;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ruin-heartbeat 1.1s ease-in-out infinite;
+}
+
+.cityScene--destroyed .cityHeaderHealthFill {
+  background: linear-gradient(90deg, #b91c1c, #ff5a1f);
+}
+
+@keyframes ruin-heartbeat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.28);
+  }
+  26% {
+    transform: scale(1.12);
+  }
+}
+
+/* District buttons: charred slabs with chipped edges and an ember rim. The
+   chips are a clip-path, which would also clip a box-shadow — so the glow is
+   a drop-shadow on the wrapper instead. */
+.cityScene--destroyed .cityModuleFloat {
+  filter: drop-shadow(0 0 9px rgba(255, 90, 20, 0.5));
+}
+
+.cityScene--destroyed .cityModuleBtn {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(44, 22, 18, 0.9) 0%,
+    rgba(14, 8, 9, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 110, 40, 0.55);
+  clip-path: polygon(
+    0 6px,
+    5px 0,
+    38% 0,
+    40% 3px,
+    43% 0,
+    100% 0,
+    100% 58%,
+    calc(100% - 4px) 68%,
+    100% 78%,
+    100% 100%,
+    24% 100%,
+    21% calc(100% - 3px),
+    18% 100%,
+    7px 100%,
+    0 calc(100% - 7px)
+  );
+}
+
+.cityScene--destroyed .cityModuleBtn:hover,
+.cityScene--destroyed .cityModuleBtn--active {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 128, 40, 0.95) 0%,
+    rgba(178, 38, 8, 0.95) 100%
+  );
+  border-color: rgba(255, 210, 150, 0.8);
+}
+
+.cityScene--destroyed .cityModuleRing__track {
+  color: rgba(255, 140, 70, 0.25);
+}
+
+.cityScene--destroyed .cityModuleRing__fill {
+  color: #ff8a3c;
+}
+
+.cityScene--destroyed .cityModuleBadge {
+  background: rgba(255, 110, 40, 0.22);
+  color: #ffc79a;
+}
+
+.cityScene--destroyed .cityModuleBtn:hover .cityModuleBadge,
+.cityScene--destroyed .cityModuleBtn--active .cityModuleBadge,
+.cityScene--destroyed .cityModuleBtn:hover .cityModuleRing__fill,
+.cityScene--destroyed .cityModuleBtn--active .cityModuleRing__fill {
+  color: #ffffff;
+}
+
+/* --- Thunderclouds: the same cloud art, darkened and lit from the fires --- */
+
+.cityScene--destroyed .cityCloud {
+  filter: brightness(0.24) saturate(0.55) contrast(1.3)
+    drop-shadow(0 10px 22px rgba(255, 70, 10, 0.3));
+  animation-duration: 9s;
+}
+
+.cityScene--destroyed .cityCloud--left {
+  width: clamp(170px, 22vw, 440px);
+}
+
+.cityScene--destroyed .cityCloud--right {
+  width: clamp(160px, 20vw, 400px);
+}
+
+.cityCloud--stormA {
+  top: 2%;
+  left: 27%;
+  width: clamp(180px, 24vw, 480px);
+}
+
+.cityCloud--stormB {
+  top: 4%;
+  right: 21%;
+  width: clamp(170px, 21vw, 430px);
+}
+
+/* --- Storm (StormLayer) --- */
+
+.cityRain,
+.cityLightningFlash,
+.cityLightningBolt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Rain and the flash fall in front of the districts, under the header. */
+.cityRain,
+.cityLightningFlash {
+  z-index: 3;
+}
+
+/* The bolt strikes behind them: same z as the district layer, earlier in DOM. */
+.cityLightningBolt {
+  z-index: 1;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px #8fc2ff) drop-shadow(0 0 18px rgba(120, 170, 255, 0.7));
+  animation: lightning-bolt 0.7s ease-out forwards;
+}
+
+.cityLightningBolt polyline {
+  fill: none;
+  stroke: #f1f7ff;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  /* The viewBox is stretched to the scene; keep the stroke a constant width. */
+  vector-effect: non-scaling-stroke;
+}
+
+.cityLightningBolt .cityLightningBolt__branch {
+  stroke-width: 1.4;
+  opacity: 0.8;
+}
+
+.cityLightningFlash {
+  background: radial-gradient(
+    120% 90% at 50% 0%,
+    rgba(225, 238, 255, 0.95) 0%,
+    rgba(150, 185, 255, 0.55) 45%,
+    rgba(120, 150, 255, 0.2) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: lightning-flash 0.9s ease-out forwards;
+}
+
+/* Two quick pulses, like a real strike and its return stroke. */
+@keyframes lightning-flash {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.7;
+  }
+  12% {
+    opacity: 0.12;
+  }
+  18% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lightning-bolt {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.25;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* --- Fire (CityFire) ---
+   Positioned by its base: left/top/width come inline from the district's
+   `fires` list, and every part inside is sized in % of that width. */
+
+.cityFire {
+  position: absolute;
+  aspect-ratio: 1 / 1.5;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.cityFire span,
+.cityFire i {
+  position: absolute;
+  display: block;
+}
+
+.cityFire__smoke,
+.cityFire__flames,
+.cityFire__embers {
+  inset: 0;
+}
+
+/* Light cast on the roofs around the fire. */
+.cityFire__glow {
+  left: -90%;
+  bottom: -55%;
+  width: 280%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 130, 30, 0.6) 0%,
+    rgba(255, 70, 10, 0.25) 35%,
+    rgba(255, 70, 10, 0) 68%
+  );
+  mix-blend-mode: screen;
+  animation: fire-glow 1.7s ease-in-out infinite alternate;
+  animation-delay: var(--fire-delay, 0s);
+}
+
+/* The body of the flame: blue-white at the base, through yellow and orange
+   to red at the tip. */
+.cityFire__core {
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 78%;
+  border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%;
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 90%,
+    #f4faff 0%,
+    #b9dcff 9%,
+    #fff2a6 22%,
+    #ffb52e 42%,
+    #ff5e12 64%,
+    rgba(200, 20, 0, 0.55) 80%,
+    rgba(160, 10, 0, 0) 100%
+  );
   filter: blur(1px);
+  transform-origin: 50% 100%;
+  animation: fire-flicker 0.8s ease-in-out infinite alternate;
+  animation-delay: var(--fire-delay, 0s);
+}
+
+/* Tongues that break off the core and rise. */
+.cityFire__flames i {
+  bottom: 8%;
+  width: 46%;
+  aspect-ratio: 1 / 1.25;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(
+    ellipse at 50% 72%,
+    #ffeaa0 0%,
+    #ff9d20 34%,
+    #ff4005 62%,
+    rgba(180, 10, 0, 0) 76%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: fire-rise 1.3s ease-in infinite;
+}
+
+.cityFire__flames i:nth-child(1) {
+  left: 8%;
+  --fire-dx: -30%;
+  animation-delay: calc(var(--fire-delay, 0s) - 0.1s);
+}
+.cityFire__flames i:nth-child(2) {
+  left: 30%;
+  --fire-dx: 18%;
+  animation-delay: calc(var(--fire-delay, 0s) - 0.45s);
+}
+.cityFire__flames i:nth-child(3) {
+  left: 46%;
+  --fire-dx: 34%;
+  animation-delay: calc(var(--fire-delay, 0s) - 0.75s);
+}
+.cityFire__flames i:nth-child(4) {
+  left: 20%;
+  --fire-dx: -12%;
+  animation-duration: 1.6s;
+  animation-delay: calc(var(--fire-delay, 0s) - 1s);
+}
+.cityFire__flames i:nth-child(5) {
+  left: 38%;
+  --fire-dx: 6%;
+  animation-duration: 1.1s;
+  animation-delay: calc(var(--fire-delay, 0s) - 0.6s);
+}
+
+.cityFire__smoke i {
+  left: 15%;
+  bottom: 55%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(24, 18, 20, 0.8) 0%,
+    rgba(24, 18, 20, 0.35) 45%,
+    rgba(24, 18, 20, 0) 70%
+  );
+  opacity: 0;
+  animation: fire-smoke 4.2s linear infinite;
+}
+
+.cityFire__smoke i:nth-child(1) {
+  animation-delay: calc(var(--fire-delay, 0s) - 0.2s);
+}
+.cityFire__smoke i:nth-child(2) {
+  animation-delay: calc(var(--fire-delay, 0s) - 1.6s);
+}
+.cityFire__smoke i:nth-child(3) {
+  animation-delay: calc(var(--fire-delay, 0s) - 3s);
+}
+
+.cityFire__embers i {
+  bottom: 40%;
+  width: 6%;
+  min-width: 2px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd98a;
+  box-shadow: 0 0 4px 1px rgba(255, 140, 30, 0.9);
+  opacity: 0;
+  animation: fire-ember 2.4s ease-out infinite;
+}
+
+.cityFire__embers i:nth-child(1) {
+  left: 25%;
+  --fire-dx: -500%;
+  animation-delay: calc(var(--fire-delay, 0s) - 0.3s);
+}
+.cityFire__embers i:nth-child(2) {
+  left: 50%;
+  --fire-dx: 420%;
+  animation-delay: calc(var(--fire-delay, 0s) - 1.1s);
+}
+.cityFire__embers i:nth-child(3) {
+  left: 65%;
+  --fire-dx: 900%;
+  animation-duration: 3s;
+  animation-delay: calc(var(--fire-delay, 0s) - 2s);
+}
+
+@keyframes fire-flicker {
+  0% {
+    transform: scale(1, 1) skewX(-3deg);
+  }
+  35% {
+    transform: scale(0.93, 1.1) skewX(3deg);
+  }
+  70% {
+    transform: scale(1.05, 0.94) skewX(-5deg);
+  }
+  100% {
+    transform: scale(0.96, 1.14) skewX(4deg);
+  }
+}
+
+@keyframes fire-rise {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--fire-dx, 0%), -170%) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes fire-smoke {
+  0% {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-70%, -330%) scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes fire-ember {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--fire-dx, 0%), -1800%);
+    opacity: 0;
+  }
+}
+
+@keyframes fire-glow {
+  from {
+    opacity: 0.6;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* Reduced motion: the fires stay lit but hold still, without the particles
+   that only make sense in flight. (StormLayer stops itself in JS.) */
+@media (prefers-reduced-motion: reduce) {
+  .cityScene--destroyed .cityBackground::after,
+  .cityFire__core,
+  .cityFire__glow {
+    animation: none;
+  }
+
+  .cityFire__flames,
+  .cityFire__smoke,
+  .cityFire__embers {
+    display: none;
+  }
+}
+
+[data-motion='reduced'] .cityFire__flames,
+[data-motion='reduced'] .cityFire__smoke,
+[data-motion='reduced'] .cityFire__embers {
+  display: none;
 }
 
 /* --- Module buttons pinned to their districts --- */
@@ -154,6 +1229,9 @@
 .cityModuleAnchor {
   position: absolute;
   transform: translate(-50%, -50%);
+  /* Size to the pin, not to the space left in the stage — otherwise a pin
+     near the right edge gets squeezed and its name truncates. */
+  width: max-content;
   transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
@@ -246,8 +1324,9 @@
   bottom: var(--gg-dock-bottom);
   z-index: 5;
   display: flex;
-  /* Bubble aligns to her head; margin-top drops it to her mouth */
-  align-items: flex-start;
+  /* The bubble is pinned by its *bottom* (see .gracieGuide__bubbleWrap) so a
+     long line grows upward and never runs off the bottom of the screen. */
+  align-items: flex-end;
   gap: 14px;
   /* Never block hovers/clicks on the city blocks underneath */
   pointer-events: none;
@@ -275,10 +1354,13 @@
   z-index: 60;
 }
 
-/* Home. `transform: none` glides her back to the lower-left corner. */
+/* Home. `transform: none` glides her back to the lower-left corner, and she
+   shrinks on the way so she sits under the progress card without covering
+   the map (the video box transitions its size to match). */
 .gracieGuide--docked {
   transform: none;
   opacity: 1;
+  --gg-h: clamp(320px, 52vh, 580px);
 }
 
 /* Bigger, easier-to-read bubble while she has the whole screen. */
@@ -346,6 +1428,8 @@
   width: var(--gg-w);
   height: var(--gg-h);
   flex-shrink: 0;
+  transition: width 1150ms cubic-bezier(0.22, 0.75, 0.24, 1),
+    height 1150ms cubic-bezier(0.22, 0.75, 0.24, 1);
 }
 
 .gracieGuide__video {
@@ -375,14 +1459,18 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  margin-top: calc(var(--gg-h) * 0.3);
-  margin-left: -50px;
+  /* Bottom of the bubble sits at her chest; text stacks up from there. */
+  margin-bottom: calc(var(--gg-h) * 0.45);
+  margin-left: -75px;
 }
 
 .gracieGuide__bubble {
   position: relative;
-  max-width: clamp(180px, 22vw, 320px);
-  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: clamp(220px, 26vw, 380px);
+  padding: 12px 18px 14px;
   background: #ffffff;
   color: #1f2937;
   border-radius: 18px;
@@ -390,6 +1478,21 @@
   line-height: 1.35;
   /* Lifted off the city with a soft drop + tight contact shadow. */
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.gracieGuide__bubbleTitle {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b8faa;
+  margin-bottom: 2px;
+}
+
+.gracieGuide__greeting {
+  font-size: 1.15em;
+  font-weight: 800;
+  color: #2563eb;
 }
 
 /* Speaker toggle tucked into the bubble's top-right corner — the same switch
@@ -548,4 +1651,405 @@
     transform: translate(var(--gg-center-x), var(--gg-center-y));
     opacity: 1;
   }
+}
+
+/* ═══ Content pages: leaderboard, subjects, settings (CityShell) ═════════════
+   The city's painted sky as a fixed backdrop, washed lighter (or darker, on
+   the ruined sky) so cards and text read on top; the map's header pinned to
+   the top; content scrolls underneath. */
+
+.cityShell {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  --hero-ink: rgb(var(--ink-deep));
+  --hero-sub: rgb(var(--ink-mid));
+  --hero-kicker: rgb(var(--brand-600));
+}
+
+.cityShell__bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--city-sky, #d7f1ff) url('/assets/city/background.jpg')
+    center / cover no-repeat;
+}
+
+.cityShell__bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+}
+
+.cityShell--corrupt .cityShell__bg,
+.cityShell--destroyed .cityShell__bg {
+  background-image: url('/assets/corrupted-city/corrupted-background.jpg');
+}
+
+.cityShell--corrupt .cityShell__bg::after,
+.cityShell--destroyed .cityShell__bg::after {
+  background: linear-gradient(
+    180deg,
+    rgba(8, 14, 26, 0.3) 0%,
+    rgba(8, 14, 26, 0.55) 100%
+  );
+}
+
+.cityShell--corrupt,
+.cityShell--destroyed {
+  --hero-ink: #ffffff;
+  --hero-sub: rgba(255, 255, 255, 0.82);
+  --hero-kicker: rgba(255, 255, 255, 0.78);
+}
+
+[data-theme='dark'] .cityShell__bg {
+  filter: brightness(0.55) saturate(0.85);
+}
+
+[data-theme='dark'] .cityShell__bg::after {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 10, 20, 0.3) 0%,
+    rgba(5, 10, 20, 0.55) 100%
+  );
+}
+
+/* The header is absolute on the map; here the page scrolls, so pin it. */
+.cityShell .cityHeader {
+  position: fixed;
+}
+
+.cityShell__content {
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(88px, 12vh, 116px);
+  padding-bottom: 72px;
+}
+
+/* Frosted card, the same glass as the progress widget on the map. */
+.cityGlass {
+  background: rgb(var(--surface-card) / 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(15, 40, 70, 0.12);
+}
+
+[data-theme='dark'] .cityGlass {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Page heading, in the voice of the map's "Protect your City" block. */
+.pageTitle {
+  margin-bottom: 22px;
+}
+
+.pageTitle__kicker {
+  margin: 0 0 4px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--hero-kicker);
+}
+
+.pageTitle__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--hero-ink);
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.35);
+}
+
+.cityShell--corrupt .pageTitle__title,
+.cityShell--destroyed .pageTitle__title {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.pageTitle__icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  color: rgb(var(--brand-500));
+}
+
+.cityShell--corrupt .pageTitle__icon,
+.cityShell--destroyed .pageTitle__icon {
+  color: rgb(var(--brand-300));
+}
+
+.pageTitle__sub {
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+  color: var(--hero-sub);
+}
+
+/* --- District map pins: icon at rest, name pill on hover ---
+   At rest only the glowing marker (icon + progress ring) shows. Hover, keyboard
+   focus or an open drawer slides a pill out from behind it with the name,
+   lesson progress and an arrow. The pill is revealed with clip-path so the
+   marker itself never moves off its spot on the district. */
+
+/* Lift the hovered / open pin above its neighbours so its pill isn't covered. */
+.cityModuleAnchor:hover,
+.cityModuleAnchor:focus-within,
+.cityModuleAnchor:has(.cityPin--active) {
+  z-index: 5;
+}
+
+.cityPin {
+  --pin: 46px;
+  position: relative;
+  display: block;
+  width: var(--pin);
+  height: var(--pin);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cityPin:focus-visible {
+  outline: none;
+}
+
+.cityPin__marker {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--pin);
+  height: var(--pin);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #fff;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 5px rgb(var(--brand-500) / 0.2),
+    0 0 22px rgb(var(--brand-500) / 0.6), 0 8px 18px rgba(8, 18, 40, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Soft beacon pulse so the pins read as clickable. */
+.cityPin__marker::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgb(var(--brand-500) / 0.55);
+  animation: cityPin-pulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.cityPin__ring {
+  width: 58px;
+  height: 58px;
+}
+
+.cityPin__icon {
+  width: 22px;
+  height: 22px;
+  color: rgb(var(--brand-600));
+  transition: color 0.2s ease;
+}
+
+.cityPin__lock {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #334155;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+/* The pill starts under the marker's centre and extends right (or left for
+   .cityPin--left), with padding so its text clears the marker. */
+.cityPin__pill {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: calc(var(--pin) / 2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px 0 calc(var(--pin) / 2 + 12px);
+  border-radius: 9999px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px rgba(8, 18, 40, 0.3);
+  transform: translateY(-50%);
+  clip-path: inset(0 100% 0 0 round 9999px);
+  opacity: 0;
+  pointer-events: none;
+  transition: clip-path 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+
+.cityPin--left .cityPin__pill {
+  left: auto;
+  right: calc(var(--pin) / 2);
+  padding: 0 calc(var(--pin) / 2 + 12px) 0 16px;
+  clip-path: inset(0 0 0 100% round 9999px);
+}
+
+.cityPin__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.cityPin__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a3d5c;
+}
+
+.cityPin__meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--brand-600));
+}
+
+.cityPin__arrow {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: rgb(var(--brand-500));
+  transition: transform 0.2s ease;
+}
+
+/* Open state */
+.cityPin:hover .cityPin__pill,
+.cityPin:focus-visible .cityPin__pill,
+.cityPin--active .cityPin__pill {
+  clip-path: inset(0 0 0 0 round 9999px);
+  opacity: 1;
+}
+
+.cityPin:hover .cityPin__marker,
+.cityPin:focus-visible .cityPin__marker,
+.cityPin--active .cityPin__marker {
+  transform: scale(1.08);
+  background: rgb(var(--brand-500));
+  box-shadow: 0 0 0 6px rgb(var(--brand-500) / 0.3),
+    0 0 28px rgb(var(--brand-500) / 0.75), 0 10px 22px rgba(8, 18, 40, 0.45);
+}
+
+.cityPin:hover .cityPin__icon,
+.cityPin:focus-visible .cityPin__icon,
+.cityPin--active .cityPin__icon {
+  color: #fff;
+}
+
+.cityPin:hover .cityPin__arrow {
+  transform: translateX(2px);
+}
+
+.cityPin:active .cityPin__marker {
+  transform: scale(0.95);
+}
+
+.cityPin--locked {
+  cursor: not-allowed;
+}
+
+.cityPin--locked .cityPin__marker::after {
+  animation: none;
+  opacity: 0;
+}
+
+.cityPin--locked .cityPin__meta,
+.cityPin--locked .cityPin__arrow {
+  color: #64748b;
+}
+
+@keyframes cityPin-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cityPin__marker::after {
+    animation: none;
+  }
+  .cityPin__pill {
+    transition: opacity 0.2s ease;
+  }
+}
+
+/* Phones: smaller marker and pill for the scaled-down stage. */
+@media (max-width: 767px) {
+  .cityPin {
+    --pin: 34px;
+  }
+  .cityPin__marker {
+    box-shadow: 0 0 0 3px rgb(var(--brand-500) / 0.2),
+      0 0 14px rgb(var(--brand-500) / 0.55), 0 4px 10px rgba(8, 18, 40, 0.35);
+  }
+  .cityPin__ring {
+    width: 42px;
+    height: 42px;
+  }
+  .cityPin__icon {
+    width: 16px;
+    height: 16px;
+  }
+  .cityPin__pill {
+    height: 36px;
+    gap: 6px;
+  }
+  .cityPin__name {
+    font-size: 11px;
+  }
+  .cityPin__meta {
+    font-size: 9px;
+  }
+}
+
+/* Ruined city: charred marker and pill with an ember rim. */
+.cityScene--destroyed .cityPin__marker {
+  background: linear-gradient(180deg, rgba(44, 22, 18, 0.92), rgba(14, 8, 9, 0.94));
+  border-color: rgba(255, 110, 40, 0.7);
+  box-shadow: 0 0 0 5px rgba(255, 90, 20, 0.2), 0 0 18px rgba(255, 90, 20, 0.5);
+}
+
+.cityScene--destroyed .cityPin__pill {
+  background: rgba(20, 10, 9, 0.88);
+  border-color: rgba(255, 110, 40, 0.5);
+}
+
+.cityScene--destroyed .cityPin__name {
+  color: #f4e4d8;
+}
+
+.cityScene--destroyed .cityPin__meta,
+.cityScene--destroyed .cityPin__arrow {
+  color: #ffb07a;
 }

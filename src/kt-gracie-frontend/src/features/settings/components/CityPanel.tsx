@@ -7,7 +7,8 @@ import Toggle from './Toggle';
 /** Ambient effects on the city map — all pure decoration, all optional. */
 export default function CityPanel() {
 	const { settings, update } = useSettings();
-	const { clouds, balloonCursor, floatingDistricts } = settings.city;
+	const { clouds, balloonCursor, floatingDistricts, stormEffects } =
+		settings.city;
 	const reduceMotion = settings.appearance.reduceMotion;
 
 	return (
@@ -31,7 +32,7 @@ export default function CityPanel() {
 			>
 				<SettingRow
 					title="Drifting clouds"
-					description="The animated cloud layer above the districts."
+					description="The animated thunderclouds above the districts while the city is destroyed."
 				>
 					<Toggle
 						label="Drifting clouds"
@@ -59,6 +60,17 @@ export default function CityPanel() {
 						label="Floating districts"
 						checked={floatingDistricts}
 						onChange={(next) => update('city', { floatingDistricts: next })}
+					/>
+				</SettingRow>
+
+				<SettingRow
+					title="Storm, fire and smoke"
+					description="Smoke over the ruins while the city's health is low, and the storm and fires of a destroyed city."
+				>
+					<Toggle
+						label="Storm, fire and smoke"
+						checked={stormEffects}
+						onChange={(next) => update('city', { stormEffects: next })}
 					/>
 				</SettingRow>
 			</SettingsCard>

@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Question, UserAnswer, QuizScreen } from '../types';
-import { shuffleArray } from '../utils';
-import { QUIZ_QUESTION_COUNT } from '../constants';
+import { shuffleArray } from '@/services/gameEngine';
 import { useUser } from '@/features/auth';
 import { useSubjectById } from '@/features/subject';
-import { getModule } from '@/features/city/constants';
 import type { Module } from '@/features/city/types';
 import data from '@/lib/gracie-qa-corpus.json';
+import { getModule } from '@/services/corpusService';
 
 /**
  * Core quiz state machine.
@@ -22,11 +21,36 @@ export function useQuiz(moduleId?: string) {
 	// Numeric module id
 	const numericId = moduleId ? Number(moduleId) : undefined;
 
-	// Rich module data from city constants (objectives, assessments, progress)
-	const module: Module | null = numericId ? (getModule(numericId) ?? null) : null;
+	const [module, setModule] = useState<Module | null>(null);
+
+	useEffect(() => {
+		if (numericId === undefined) {
+			setModule(null);
+			return;
+		}
+
+		const loadModule = async () => {
+			try {
+				setLoading(true);
+
+				const result = await getModule(numericId);
+
+				setModule(result);
+			} catch (error) {
+				console.error('Failed to load module:', error);
+				setModule(null);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		loadModule();
+	}, [numericId]);
 
 	// Backend subject fetch (display-only for now)
 	const subjectQuery = useSubjectById(moduleId);
+
+	const { user, creditTokens } = useUser();
 
 	// ── Question state ──────────────────────────────────────────────
 	const [screen, setScreen]               = useState<QuizScreen>('welcome');
@@ -67,6 +91,12 @@ export function useQuiz(moduleId?: string) {
 	useEffect(() => () => stopTimer(), [stopTimer]);
 
 	// ── Load corpus ─────────────────────────────────────────────────
+
+	// Knowledge Tokens earned by the latest completed quiz (1 KT per correct answer).
+	const [tokensEarned, setTokensEarned] = useState(0);
+	// Guards against a double-click on "Submit Quiz" crediting twice.
+	const rewardedRef = useRef(false);
+
 	useEffect(() => {
 		try {
 			setQuestions(data.questions as Question[]);
@@ -81,10 +111,12 @@ export function useQuiz(moduleId?: string) {
 
 	const startQuiz = () => {
 		if (questions.length === 0) return;
-		const selected = shuffleArray(questions).slice(0, QUIZ_QUESTION_COUNT);
+		const selected = shuffleArray(questions,5);
 		setQuizQuestions(selected);
 		setUserAnswers(new Array(selected.length).fill(null));
 		setCurrentIndex(0);
+		setTokensEarned(0);
+		rewardedRef.current = false;
 		setScreen('quiz');
 		startTimer();
 	};
@@ -113,6 +145,16 @@ export function useQuiz(moduleId?: string) {
 		stopTimer();
 		setTimeTaken(elapsed);
 		setScreen('results');
+
+		// Award 1 KT per correct answer, once per completed submission
+		// (guard against a double-click on "Submit Quiz").
+		if (rewardedRef.current) return;
+		rewardedRef.current = true;
+		setTokensEarned(score);
+
+		if (user && score > 0) {
+			creditTokens(BigInt(score), 'reward', `quiz-${moduleId ?? 'general'}`);
+		}
 	};
 
 	const retakeQuiz = () => {
@@ -122,6 +164,8 @@ export function useQuiz(moduleId?: string) {
 		setUserAnswers([]);
 		setElapsed(0);
 		setTimeTaken(0);
+		setTokensEarned(0);
+		rewardedRef.current = false;
 	};
 
 	const viewAnswers = () => {
@@ -147,6 +191,7 @@ export function useQuiz(moduleId?: string) {
 		loading: loading || subjectQuery.isLoading,
 		// score / answers
 		score,
+		tokensEarned,
 		currentIndex,
 		reviewIndex,
 		quizQuestions,

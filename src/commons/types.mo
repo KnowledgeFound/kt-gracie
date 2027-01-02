@@ -20,11 +20,6 @@ module Types{
         assessments: [Assessment];
     };
 
-    public type Content = {
-        name: Text;
-        contentType: Text;
-    };
-
     // A single token movement.
     // Convention: a credit is { from = "system"; to = userId }, a debit is
     // { from = userId; to = "system" }. `reference` optionally points at the
@@ -52,6 +47,7 @@ module Types{
         schema: Text;
         id: Text;
         title: Text;
+        lastUpdated: Text;
         description: Text;
         typeOfObject: Text;
         additionalProperties: Bool;
@@ -64,11 +60,21 @@ module Types{
         id: Text;
         topic: Text;
         difficulty: Enums.Difficulty; 
+        learningObjectives: [Text];
+        expectations: [Text];
+        image: Text;
+        description: Text;
+        icon: Text;
+        block: Text;
+        duration: Text; // e.g. "30 minutes", "1 hour", "2 hours"
         prerequisites: [Text]; // List of Knowledge Unit IDs
         sources: [Source];
         teachings: [Teaching];
         assessments: [Assessment];
         tokenReward: Nat;
+        summary: SummarySection;
+        audience: Text;
+        level: Text;
     };
 
     public type Source = {
@@ -83,11 +89,41 @@ module Types{
         topic: Text;
         difficulty: Enums.Difficulty;
         keywords: [Text];
+        content: Content;
+        ktMax: Nat; // Knowledge Token max score for this teaching
+        duration: Nat; // Duration in minutes
+        sequenceNo: Nat;
+        knowledgeUnitId: Text;
     };
 
+    public type Content = {
+        name: Text;
+        contentType: Enums.ContentType;
+        url: Text;
+        description: Text;
+        detailedDescription: Text;
+    };
+
+    public type SummarySection = {
+        id: Nat;
+        sequenceNo: Nat;
+        inforgraphic: ?Content;
+        slideDeck: ?Content;
+        podcast: ?Content;
+    };
+
+    // An assessment can be either a quiz or a flashcard set.
     public type Assessment = {
         id: Nat;
+        maxScore: Nat;
+        pointScore: Nat;
         quiz: ?Quiz;
+        flashcard: ?Flashcard;
+        ktMax: Nat; // Knowledge Token max score for this assessment
+        duration: Nat; // Duration in minutes
+        difficulty: Enums.Difficulty;
+        sequenceNo: Nat;
+        knowledgeUnitId: Text;
     };
 
     public type Quiz = {
@@ -100,6 +136,18 @@ module Types{
         questionText: Text;
         options: [Text];
         correctAnswerIndex: Nat;
+        hint: ?Text;
+    };
+
+    public type Flashcard = {
+        id: Nat;
+        assessmentType: {#FLASHCARD};
+        questions: [FlashCardQuestion];
+    };
+
+    public type FlashCardQuestion = {
+        front: Text;
+        back: Text;
         hint: ?Text;
     };
 

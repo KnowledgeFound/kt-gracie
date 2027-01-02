@@ -1,5 +1,9 @@
-import { cityBlocks, getModuleProgress, modules } from '../constants';
+import { useEffect, useState } from 'react';
+import { ChevronRight, Lock } from 'lucide-react';
+import { cityBlocks, isModuleLocked } from '../constants';
 import { CityBlockId, Module } from '../types';
+import { getAllModules } from '@/services/corpusService';
+import { getResume, getUnitCompletionPercentage } from '@/services/progressContainerService';
 
 interface Props {
 	onClickModule?: (id: number) => void;
@@ -33,6 +37,55 @@ export default function Modules({
 	activeModuleId = null,
 	floating = true,
 }: Props) {
+
+	const [modules, setModules] = useState<Module[] | null>([]);
+
+	useEffect(() => {
+		async function fetchModules(){
+			try{
+				const res = await getAllModules();
+
+				//console.log("fetching modules", res);
+
+				if(res){
+					setModules(res);
+				}
+			}
+			catch(err){
+				console.error("Failed to load Modules: ", err);
+				setModules(null);
+			}
+		};
+
+		fetchModules();
+	}, []);
+
+	if (modules === null) {
+		return (
+			<div className="flex h-full min-h-screen w-full items-center justify-center p-4">
+				<div className="rounded-2xl border border-red-200/50 bg-white/80 p-6 text-center shadow-xl backdrop-blur-md">
+					<p className="text-base font-semibold text-gray-800">
+						Something went wrong
+					</p>
+					<p className="mt-1 text-sm text-gray-500">
+						Failed to fetch city block data
+					</p>
+				</div>
+			</div>
+		);
+	}
+	
+	if (modules.length === 0) {
+		return (
+			<div className="flex h-full min-h-screen w-full items-center justify-center p-4">
+				<div className="flex flex-col items-center gap-3">
+					<div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+					<p className="text-sm font-medium text-gray-600">Loading module data...</p>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div className="cityModuleLayer">
 			<div className="cityBlocks">
@@ -40,13 +93,14 @@ export default function Modules({
 					const module = modules.find((m) => m.id === block.moduleId);
 					if (!module) return null;
 
-					const progress = getModuleProgress(module.id);
-					const isStarted = progress !== null;
-					const pct = progress?.percentComplete ?? 0;
+					// Real course progress, saved by the course flow (localStorage).
+					const pct = getUnitCompletionPercentage(module.kuId);
+					const isStarted = pct > 0 || getResume(module.kuId) !== null;
 					const isActive =
 						hoveredBlock === block.id || activeModuleId === module.id;
 					// Fade with the district underneath when a sibling is hovered.
 					const isDimmed = hoveredBlock !== null && hoveredBlock !== block.id;
+					const locked = isModuleLocked(module.id);
 
 					return (
 						<div
@@ -62,7 +116,10 @@ export default function Modules({
 								}`}
 							>
 								<button
-									onClick={() => onClickModule?.(module.id)}
+									type="button"
+									onClick={() => {
+										if (!locked) onClickModule?.(module.id);
+									}}
 									onMouseEnter={() => onHoverModule?.(module.id)}
 									onMouseLeave={() => onHoverModule?.(null)}
 									onFocus={() => onHoverModule?.(module.id)}
@@ -70,21 +127,22 @@ export default function Modules({
 									aria-label={`${module.name}${
 										isStarted ? ` — ${pct}% complete` : ''
 									}`}
+									aria-disabled={locked || undefined}
+									title={module.name}
 									className={[
-										'cityModuleBtn pointer-events-auto group flex flex-col md:flex-row items-center',
-										'gap-0.5 md:gap-1.5 px-2 py-1.5 md:px-3 md:py-2.5 rounded-lg md:rounded-xl',
-										'backdrop-blur-sm shadow-lg shadow-brand-500/20 active:scale-95',
-										'transition-all duration-150',
-										isActive
-											? 'bg-brand-500/80 text-white shadow-brand-600 backdrop-blur-lg -translate-y-0.5'
-											: 'bg-white/80 hover:bg-brand-500/60',
+										'cityPin pointer-events-auto',
+										isActive ? 'cityPin--active' : '',
+										locked ? 'cityPin--locked' : '',
+										// Pins on the right of the map open leftwards so the
+										// name never runs off the screen.
+										block.anchor.x > 60 ? 'cityPin--left' : '',
 									].join(' ')}
 								>
-									<MapButtonInner
+									<MapPin
 										module={module}
 										isStarted={isStarted}
 										pct={pct}
-										isActive={isActive}
+										locked={locked}
 									/>
 								</button>
 							</div>
@@ -107,7 +165,12 @@ interface ProgressRingProps {
 	className?: string;
 }
 
-function ProgressRing({ pct, size, stroke, className = '' }: ProgressRingProps) {
+function ProgressRing({
+	pct,
+	size,
+	stroke,
+	className = '',
+}: ProgressRingProps) {
 	const r = (size - stroke) / 2;
 	const circ = 2 * Math.PI * r;
 	const dash = circ * (pct / 100);
@@ -127,7 +190,7 @@ function ProgressRing({ pct, size, stroke, className = '' }: ProgressRingProps) 
 				fill="none"
 				stroke="currentColor"
 				strokeWidth={stroke}
-				className="text-blue-100"
+				className="cityModuleRing__track text-blue-100"
 			/>
 			<circle
 				cx={size / 2}
@@ -138,63 +201,61 @@ function ProgressRing({ pct, size, stroke, className = '' }: ProgressRingProps) 
 				strokeWidth={stroke}
 				strokeDasharray={`${dash} ${circ}`}
 				strokeLinecap="round"
-				className="text-blue-500 transition-[stroke-dasharray] duration-700"
+				className="cityModuleRing__fill text-blue-500 transition-[stroke-dasharray] duration-700"
 			/>
 		</svg>
 	);
 }
 
-// ─── Map button inner ─────────────────────────────────────────────────────────
+// ─── Map pin ──────────────────────────────────────────────────────────────────
 
-interface MapButtonInnerProps {
+interface MapPinProps {
 	module: Module;
 	isStarted: boolean;
 	pct: number;
-	isActive: boolean;
+	locked?: boolean;
 }
 
-function MapButtonInner({
-	module,
-	isStarted,
-	pct,
-	isActive,
-}: MapButtonInnerProps) {
+/**
+ * At rest a pin is just a glowing icon with a progress ring, so the map stays
+ * clean. On hover / focus / while its drawer is open it slides out into a pill
+ * with the district name, lesson progress and an arrow. Styling lives in
+ * `.cityPin*` in city.css.
+ */
+function MapPin({ module, isStarted, pct, locked = false }: MapPinProps) {
 	const Icon = module.icon;
+	const total = module.lessons ?? 0;
+	const done = Math.round((pct / 100) * total);
+	const meta = locked
+		? 'Coming soon'
+		: total > 0
+			? `${done}/${total} lessons`
+			: isStarted
+				? `${pct}% complete`
+				: 'Start district';
+
 	return (
 		<>
-			<span className="relative shrink-0 flex items-center justify-center w-4 h-4 md:w-6 md:h-6 md:mr-2">
-				{isStarted && (
-					<ProgressRing
-						pct={pct}
-						size={36}
-						stroke={3}
-						className="w-6 h-6 md:w-9 md:h-9"
-					/>
+			<span className="cityPin__marker">
+				<ProgressRing pct={pct} size={58} stroke={3} className="cityPin__ring" />
+				<Icon className="cityPin__icon" />
+				{locked && (
+					<span className="cityPin__lock" aria-hidden="true">
+						<Lock className="w-2.5 h-2.5" />
+					</span>
 				)}
-				<Icon
-					className={`w-4 h-4 md:w-6 md:h-6 transition-colors ${
-						isActive ? 'text-white' : 'text-brand-600 group-hover:text-white'
-					}`}
-				/>
 			</span>
-			<span
-				className={`font-medium text-[11px] leading-tight md:text-base transition-colors ${
-					isActive ? 'text-white' : 'text-ink-deep group-hover:text-white'
-				}`}
-			>
-				{module.name}
-			</span>
-			{isStarted && (
-				<span
-					className={`md:ml-0.5 px-1 md:px-1.5 py-0.5 rounded-full text-[9px] md:text-[10px] font-bold transition-colors shrink-0 ${
-						isActive
-							? 'bg-white/20 text-white'
-							: 'bg-blue-100 text-blue-600 group-hover:bg-white/20 group-hover:text-white'
-					}`}
-				>
-					{pct}%
+			<span className="cityPin__pill" aria-hidden="true">
+				<span className="cityPin__text">
+					<span className="cityPin__name">{module.name}</span>
+					<span className="cityPin__meta">{meta}</span>
 				</span>
-			)}
+				{locked ? (
+					<Lock className="cityPin__arrow" />
+				) : (
+					<ChevronRight className="cityPin__arrow" />
+				)}
+			</span>
 		</>
 	);
 }

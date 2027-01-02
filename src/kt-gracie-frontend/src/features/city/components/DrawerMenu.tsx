@@ -18,11 +18,26 @@ import { useUser } from '@/features/auth';
 // ─── Nav items ────────────────────────────────────────────────────────────────
 
 const NAV_ITEMS = [
-	{ icon: Home,     label: 'City',        path: '/city',        description: 'Return to the city map'        },
-	{ icon: Trophy,   label: 'Leaderboard', path: '/leaderboard', description: 'See how you rank'              },
-	{ icon: Map,      label: 'Subjects',    path: '/subjects',    description: 'Browse all learning modules'   },
-	{ icon: BookOpen, label: 'Assessments', path: '/',           description: 'Take a knowledge assessment'   },
-	{ icon: Settings, label: 'Settings',    path: '/settings',   description: 'Theme, guide audio and more'   },
+	{
+		icon: Home,
+		label: 'City',
+		path: '/city',
+		description: 'Return to the city map',
+	},
+	{
+		icon: Trophy,
+		label: 'Leaderboard',
+		path: '/leaderboard',
+		description: 'See how you rank',
+	},
+	// { icon: Map,      label: 'Subjects',    path: '/subjects',    description: 'Browse all learning modules'   },
+	//{ icon: BookOpen, label: 'Assessments', path: '/',           description: 'Take a knowledge assessment'   },
+	{
+		icon: Settings,
+		label: 'Settings',
+		path: '/settings',
+		description: 'Theme, guide audio and more',
+	},
 ] as const;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -36,7 +51,7 @@ interface DrawerMenuProps {
 
 export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 	const navigate = useNavigate();
-	const { user, deleteUser } = useUser();
+	const { user, logout } = useUser();
 
 	const accuracy = 10; // Consult Leo about this
 
@@ -47,7 +62,7 @@ export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 
 	function handleLogOut() {
 		onClose();
-		deleteUser();
+		logout();
 		navigate('/');
 	}
 
@@ -117,21 +132,9 @@ export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 										<Zap className="size-3.5 text-amber-300" />
 										<span>{user.tokenBalance.toLocaleString()} KT</span>
 									</div>
-									<div className="w-px h-3.5 bg-white/25" />
-									<div className="flex items-center gap-1.5 text-sm font-bold">
-										<Flame className="size-3.5 text-orange-300" />
-										<span>{5}d streak</span> {/* Consult Leo about this */}
-									</div>
-									<div className="w-px h-3.5 bg-white/25" />
-									<div className="flex items-center gap-1.5 text-sm font-bold">
-										<ShieldCheck className="size-3.5 text-emerald-300" />
-										<span>{accuracy}%</span>
-									</div>
 								</div>
 							)}
-						</div>
-
-						{/* ── Gracie companion card ─────────────────────────── */}
+						</div>{' '}
 						{user && (
 							<motion.div
 								className="mx-4 mt-4 mb-1 flex items-center gap-3 px-4 py-3 rounded-xl bg-brand-50 border border-brand-100"
@@ -156,7 +159,6 @@ export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 								</div>
 							</motion.div>
 						)}
-
 						{/* ── Nav items ─────────────────────────────────────── */}
 						<nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
 							<p className="px-3 pt-1 pb-2 text-[10px] font-black tracking-widest text-ink-subtle uppercase">
@@ -190,7 +192,6 @@ export default function DrawerMenu({ open, onClose }: DrawerMenuProps) {
 								</motion.button>
 							))}
 						</nav>
-
 						{/* ── Footer ────────────────────────────────────────── */}
 						<div className="flex-shrink-0 px-3 py-4 border-t border-gray-100 space-y-1">
 							<button

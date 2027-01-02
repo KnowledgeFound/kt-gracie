@@ -7,20 +7,13 @@ import {
 	speak,
 	speechSupported,
 	stopSpeaking,
+	useReadingLevel,
 	useSettings,
 } from '@/features/settings';
-import { getModule, getModuleProgress } from '../constants';
-import type { Module } from '../types';
+import { getModule } from '../constants';
+import { SCRIPT, SPOKEN_GREETING, idlePrompt as idlePromptText, moduleBriefing } from '../gracieLines';
 
 const GRACIE_VIDEO_SRC = '/assets/talking-gracie.webm';
-
-// Short intro script. Each entry is one speech bubble; the user advances with
-// the Continue button. Swap for dynamic/localized content later.
-const SCRIPT = [
-	"Hi, I'm Gracie! I'm here to guide you through your anti-corruption city.",
-	'Your city is in danger of corruption. If you do well in the quizzes and games, you will save your city. Do poorly and it collapses into corruption. Keep that health meter high!',
-	"Click on any city district and I'll guide you through each module.",
-];
 
 // The talking loop plays this many times per message, then stops.
 const LOOPS_PER_STEP = 2;
@@ -40,23 +33,14 @@ const DOCK_MS = 1150;
  */
 type Phase = 'enter' | 'center' | 'docked';
 
-/**
- * What Gracie says about the district the user just clicked — the module's own
- * copy from constants.ts, plus where they left off if they have started it.
- */
-function moduleBriefing(module: Module): string {
-	const progress = getModuleProgress(module.id);
-	const intro = `This is the ${module.name} district — built for ${module.audience}.`;
-
-	if (!progress) return `${intro} ${module.description}`;
-
-	return `${intro} You're ${progress.percentComplete}% of the way through. Next up: ${progress.currentLesson.title}.`;
-}
-
 interface Props {
 	/** The currently open module (its district drawer). When set, Gracie gives
 	 *  an overview of it instead of the intro script. */
 	moduleId?: number | null;
+	/** Learner's first name — greets them in the idle bubble. */
+	userName?: string;
+	/** Corrupt or destroyed city: the idle prompt talks about restoring. */
+	restore?: boolean;
 	/** Fired once the intro script is finished and Gracie starts docking. */
 	onIntroDone?: () => void;
 }
@@ -71,8 +55,14 @@ interface Props {
  * quick overview of that module. For each message Gracie's talking clip plays
  * exactly {@link LOOPS_PER_STEP} times, then freezes.
  */
-export default function GracieGuide({ moduleId = null, onIntroDone }: Props) {
+export default function GracieGuide({
+	moduleId = null,
+	userName,
+	restore = false,
+	onIntroDone,
+}: Props) {
 	const { settings, update } = useSettings();
+	const { t } = useReadingLevel();
 	const guide = settings.guide;
 	const [step, setStep] = useState(0);
 	const [phase, setPhase] = useState<Phase>('enter');
@@ -147,18 +137,25 @@ export default function GracieGuide({ moduleId = null, onIntroDone }: Props) {
 	// The open district wins; during the intro she reads the script; once docked
 	// with nothing open she holds on the "click a district" prompt rather than
 	// whichever line the user skipped out of.
+	const idle = !activeModule && !introRunning;
+	const idlePrompt = idlePromptText(restore);
+	const greeting = userName ? `Hi ${userName}!` : 'Hi there!';
 	const message = activeModule
-		? moduleBriefing(activeModule)
+		? moduleBriefing(activeModule, t(activeModule.description))
 		: introRunning
-		? SCRIPT[step]
-		: SCRIPT[SCRIPT.length - 1];
+		? t(SCRIPT[step])
+		: idlePrompt;
+	// What she reads aloud: the idle bubble shows the greeting on its own line,
+	// so it is folded back into the spoken text here — without the learner's
+	// name, so the line matches her pre-recorded voice.
+	const spoken = idle ? `${SPOKEN_GREETING} ${message}` : message;
 
 	// Replay the talking clip whenever the shown message changes.
 	const messageKey = activeModule
 		? `module-${activeModule.id}`
 		: introRunning
 		? `step-${step}`
-		: 'idle';
+		: `idle-${restore ? 'restore' : 'protect'}`;
 	useEffect(() => {
 		const v = videoRef.current;
 		if (!v) return;
@@ -173,15 +170,19 @@ export default function GracieGuide({ moduleId = null, onIntroDone }: Props) {
 	// always interrupted by the new one. Re-runs on every voice change so a tweak
 	// in Settings is heard on the next line, and cancels on unmount so she never
 	// talks over another screen.
+	// Not while she is still off-screen: on mount she sits on intro step one
+	// for a frame before docking (or rising), and recorded clips start fast
+	// enough to blurt out its first word.
+	const offstage = phase === 'enter';
 	useEffect(() => {
-		if (!guide.audio || !speechSupported) return;
-		return speak(message, {
+		if (!guide.audio || !speechSupported || offstage) return;
+		return speak(spoken, {
 			voiceURI: guide.voiceURI,
 			pace: guide.pace,
 			volume: guide.volume,
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [messageKey, message, guide.audio, guide.voiceURI, guide.pace, guide.volume]);
+	}, [messageKey, spoken, offstage, guide.audio, guide.voiceURI, guide.pace, guide.volume]);
 
 	const handleEnded = () => {
 		const v = videoRef.current;
@@ -271,7 +272,13 @@ export default function GracieGuide({ moduleId = null, onIntroDone }: Props) {
 								</button>
 							)}
 
-							{message}
+							<span className="gracieGuide__bubbleTitle">Gracie says</span>
+							{idle && (
+								<strong className="gracieGuide__greeting">
+									{greeting} <span aria-hidden="true">👋</span>
+								</strong>
+							)}
+							<span className="gracieGuide__text">{message}</span>
 							{introRunning && (
 								<span className="gracieGuide__dots" aria-hidden="true">
 									{SCRIPT.map((_, i) => (

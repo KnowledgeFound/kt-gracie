@@ -2,15 +2,20 @@ import type {
     Assessment as BackendAssessment,
     Corpus as BackendCorpus,
     KnowledgeUnit as BackendKnowledgeUnit,
+    Flashcard as BackendFlashcard,
+    FlashCardQuestion as BackendFlashcardQuestion,
     Quiz as BackendQuiz,
     QuizQuestion as BackendQuizQuestion,
     Source as BackendSource,
     Teaching as BackendTeaching,
+    Content as BackendContent,
 } from "declarations/kt-gracie-backend/kt-gracie-backend.did";
 
-import { AssessmentType, Difficulty, SourceType } from "../../ENUMS/enums";
+import { AssessmentType, ContentType, Difficulty, SourceType } from "../../ENUMS/enums";
 
 import type { Corpus } from "../../types/types";
+
+let currentKnowledgeUnitId : string;
 
 function unwrapOptional<T>(value: [] | [T]): T | null {
     return value.length === 0 ? null : value[0];
@@ -29,12 +34,32 @@ function mapSource(source: BackendSource) {
     };
 }
 
+function mapContent(content: BackendContent) {
+    return {
+        name: content.name,
+        contentType: mapVariant<keyof typeof ContentType>(content.contentType) as ContentType,
+        url: content.url,
+        description: content.description,
+        detailedDescription: content.detailedDescription,
+    };
+}
+
+function mapOptionalContent(content: [] | [BackendContent]) {
+    const unwrappedContent = unwrapOptional(content);
+    return unwrappedContent === null ? null : mapContent(unwrappedContent);
+}
+
 function mapTeaching(teaching: BackendTeaching) {
     return {
         id: Number(teaching.id),
         topic: teaching.topic,
         difficulty: mapVariant<keyof typeof Difficulty>(teaching.difficulty) as Difficulty,
         keywords: teaching.keywords,
+        content: mapContent(teaching.content),
+        ktMax: Number(teaching.ktMax),
+        duration: Number(teaching.duration),
+        sequenceNo: Number(teaching.sequenceNo),
+        knowledgeUnitId: teaching.knowledgeUnitId
     };
 }
 
@@ -55,25 +80,78 @@ function mapQuiz(quiz: BackendQuiz) {
     };
 }
 
-function mapAssessment(assessment: BackendAssessment) {
-    const quiz = unwrapOptional(assessment.quiz);
-
+function mapFlashcardQuestion(question: BackendFlashcardQuestion) {
     return {
-        id: Number(assessment.id),
-        quiz: quiz === null ? null : mapQuiz(quiz),
+        front: question.front,
+        back: question.back,
+        hint: unwrapOptional(question.hint),
     };
 }
 
-function mapKnowledgeUnit(knowledgeUnit: BackendKnowledgeUnit) {
+function mapFlashcard(flashcard: BackendFlashcard) {
+    return {
+        id: Number(flashcard.id),
+        assessmentType: mapVariant<keyof typeof AssessmentType>(flashcard.assessmentType) as AssessmentType.FLASHCARD,
+        cards: flashcard.questions.map(mapFlashcardQuestion),
+    };
+}
+
+function mapAssessment(assessment: BackendAssessment) {
+    const quiz = unwrapOptional(assessment.quiz);
+    const flashcard = unwrapOptional(assessment.flashcard);
+
+    if (quiz !== null && flashcard !== null) {
+        throw new Error(`Assessment ${assessment.id} cannot contain both a quiz and a flashcard`);
+    }
+
+    return {
+        id: Number(assessment.id),
+        maxScore: Number(assessment.maxScore),
+        pointScore: Number(assessment.pointScore),
+        quiz: quiz === null ? null : mapQuiz(quiz),
+        difficulty: mapVariant<keyof typeof Difficulty>(assessment.difficulty) as Difficulty,
+        flashcard: flashcard === null ? null : mapFlashcard(flashcard),
+        ktMax: Number(assessment.ktMax),
+        duration: Number(assessment.duration),
+        sequenceNo: Number(assessment.sequenceNo),
+        knowledgeUnitId: assessment.knowledgeUnitId
+    };
+}
+
+function mapKnowledgeUnit(
+    knowledgeUnit: BackendKnowledgeUnit & {
+        expectations?: string[];
+        image?: string;
+        description?: string;
+        icon?: string;
+        block?: string;
+    }
+) {
     return {
         id: knowledgeUnit.id,
         topic: knowledgeUnit.topic,
         difficulty: mapVariant<keyof typeof Difficulty>(knowledgeUnit.difficulty) as Difficulty,
-        prerequisites: knowledgeUnit.prerequisites,
+        prerequisites: knowledgeUnit.prerequisites ?? [],
+        learningObjectives: knowledgeUnit.learningObjectives ?? [],
+        expectations: knowledgeUnit.expectations ?? [],
+        image: knowledgeUnit.image ?? "",
+        description: knowledgeUnit.description ?? "",
+        icon: knowledgeUnit.icon ?? "",
+        block: knowledgeUnit.block ?? "",
+        duration: knowledgeUnit.duration,
         sources: knowledgeUnit.sources.map(mapSource),
-        teachings: knowledgeUnit.teachings.map(mapTeaching),
-        assessments: knowledgeUnit.assessments.map(mapAssessment),
+        teachings: knowledgeUnit.teachings.map(mapTeaching) ?? [],
+        assessments: knowledgeUnit.assessments.map(mapAssessment) ?? [],
         tokenReward: Number(knowledgeUnit.tokenReward),
+        audience: knowledgeUnit.audience,
+        level: knowledgeUnit.level,
+        summary: {
+            id: Number(knowledgeUnit.summary.id),
+            sequenceNo: Number(knowledgeUnit.summary.sequenceNo),
+            inforgraphic: mapOptionalContent(knowledgeUnit.summary.inforgraphic),
+            slideDeck: mapOptionalContent(knowledgeUnit.summary.slideDeck),
+            podcast: mapOptionalContent(knowledgeUnit.summary.podcast),
+        },
     };
 }
 
@@ -83,20 +161,11 @@ export function mapFromBackend(corpus: BackendCorpus): Corpus {
         id: corpus.id,
         title: corpus.title,
         description: corpus.description,
+        lastUpdated: new Date(corpus.lastUpdated),
         numberOfModules: Number(corpus.numberOfModules),
         numberOfAssessments: Number(corpus.numberOfAssessments),
         typeOfObject: corpus.typeOfObject,
         additionalProperties: corpus.additionalProperties,
         knowledgeUnits: (corpus.knowledgeUnits ?? []).map(mapKnowledgeUnit),
     };
-}
-
-function getAssessmentType(assessment: BackendAssessment): AssessmentType | null {
-    const quiz = unwrapOptional(assessment.quiz);
-
-    if (quiz) {
-        return mapVariant<keyof typeof AssessmentType>(quiz.assessmentType) as AssessmentType;
-    }
-    
-    return null;
 }

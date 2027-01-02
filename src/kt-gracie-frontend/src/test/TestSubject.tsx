@@ -2,6 +2,7 @@ import { FormEvent } from "react";
 import { useCreateSubjectHook } from "../hooks/subjectHooks";
 import { CreateSubjectInput } from "../types/types";
 import * as CorpusService from "../services/corpusService";
+import { getTotalPossibleAssessmentScore, updateCityContentScore } from "@/services/progressContainerService";
 
 export default function TestSubject() {
 
@@ -21,8 +22,13 @@ export default function TestSubject() {
         //  console.log(res);
 
         console.log(await CorpusService.getCorpus());
+        console.log(await CorpusService.getAllModules());
 
-        console.log(await CorpusService.getPersistedCorpus());
+        // console.log(await CorpusService.getPersistedCorpus());
+
+        console.log(getTotalPossibleAssessmentScore());
+
+        console.log("done!");
 
     }
 

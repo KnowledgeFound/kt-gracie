@@ -47,10 +47,26 @@ export enum SourceType {
   TUTORIAL = "TUTORIAL",
 }
 
+export enum ContentType {
+    VIDEO = "VIDEO",
+    AUDIO = "AUDIO",
+    ARTICLE = "ARTICLE",
+    TUTORIAL = "TUTORIAL",
+    PODCAST = "PODCAST",
+    INFORGRAPHIC = "INFORGRAPHIC",
+    SLIDEDECK = "SLIDEDECK",
+}
+
 export enum CityState {
     VIBRANT = "Vibrant",
     NORMAL = "Normal",
+    /** Low health: the districts swap to their abandoned, overgrown artwork. */
     CORRUPT = "Corrupt",
+    /**
+     * Extra-destructive look (ember sky, fires, storm). Kept as a tier the
+     * backend can switch on later; nothing maps health to it today.
+     */
+    DESTROYED = "Destroyed",
 }
 
 
@@ -72,5 +88,7 @@ export enum AssessmentType {
     QUIZ = "QUIZ",
     EXAM = "EXAM",
     FLASHCARD = "FLASHCARD",
-    CHAT_QA = "CHAT_QA"
+    CHAT_QA = "CHAT_QA",
+    TEACHING = "TEACHING",
+    SUMMARY = "SUMMARY"
 }
